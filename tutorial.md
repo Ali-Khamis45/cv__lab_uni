@@ -1,421 +1,406 @@
-﻿# tutorial_1.0
+﻿# tutorial_2.0
 
 ## Purpose and reference notebooks
 
-Use this guide when creating future Computer Vision task notebooks. Match the teaching style, cell structure, code level, and naming habits of Labs 1, 2, 3, and 4. The goal is to make each task look like a continuation of these labs and make every operation easy to follow.
+This is the guide for writing new Computer Vision tasks and projects that look like they came from the course. It describes how Labs 1-5 are built: how their cells are arranged, how their markdown and code are written, which rules they follow, and how each algorithm is coded. Copy this structure and style when making a new task.
 
-This version is based on reading every markdown and code cell in the following notebooks, together with their saved text outputs and error messages:
+[labs_explained.md](labs_explained.md) explains *what* the labs teach and *why* the code works. This file explains *how to write* a notebook in the same way.
 
-| Reference | Cells reviewed | What it teaches | What to copy |
+Every markdown and code cell of these notebooks was read for this guide:
+
+| Reference | Cells | Topic | What to copy from it |
 | --- | --- | --- | --- |
-| [Lab_1.ipynb](Lab_1.ipynb) | 92: 49 markdown, 43 code | Python variables, mutability, types, conditions, loops, functions; NumPy creation, dtypes, indexing, slicing, arithmetic, and Boolean masks | Introduce a concept, give a small example, inspect its result |
-| [Lab2_CV.ipynb](Lab2_CV.ipynb) | 63: 24 markdown, 39 code | Reading color and gray images; brightness, cropping, noise, drawing, splitting and recombining channels; OpenCV reading and display | Treat images as arrays; explain slices; display intermediate results |
-| [Lab_3_CV.ipynb](Lab_3_CV.ipynb) | 22: 4 markdown, 18 code | Manual nearest-neighbor enlargement, crop-and-zoom, block-average shrinking, and bilinear interpolation | Allocate an output array, fill it with loops, then inspect and display it |
-| [lab4_CV.ipynb](lab4_CV.ipynb) | 9: 4 markdown, 5 code (including an empty final cell) | Contrast stretching, histogram equalization, and RGB histogram matching | Explain the concept, implement the calculation manually, compare with scikit-image, and show images beside their histograms |
+| [Lab_1.ipynb](Lab_1.ipynb) | 92: 49 markdown, 43 code | Python variables, mutability, data types, conditions, loops, functions; NumPy creation, dtypes, indexing, arithmetic, Boolean masks | Introduce a concept in markdown, give a small example, print the result |
+| [Lab2_CV.ipynb](Lab2_CV.ipynb) | 63: 24 markdown, 39 code | Reading images, brightness, cropping, noise, drawing, RGB channels, OpenCV | "To ..." sentence, one operation, display it, explain why |
+| [Lab_3_CV.ipynb](Lab_3_CV.ipynb) | 22: 4 markdown, 18 code | Nearest-neighbor enlargement, zoom, block-average shrinking, bilinear interpolation | Allocate an output canvas, fill it with loops, turn it into a function, call it |
+| [lab4_CV.ipynb](lab4_CV.ipynb) | 9: 4 markdown, 5 code | Contrast stretching, histogram equalization, histogram matching | Overview, **Concept:** / **The Math:**, then setup → manual → library in one cell |
+| [Lab_5.ipynb](Lab_5.ipynb) | 62: 18 markdown, 44 code | Correlation, convolution, padding, average and median filters, Laplacian, Sobel | Prove a filter on a tiny array, then apply the same loop to an image, then the library |
 
-All 186 cells across Labs 1-4 were reviewed. Use the closest lab as the style reference: Labs 1-3 favor small demonstrations, while Lab 4 groups each algorithm into a longer section with a shared plotting helper and manual/library comparison.
+All 248 cells were reviewed. These observations are a style guide, not an instructor's grading rubric. When an assignment gives different instructions, the assignment wins.
 
-The existing `Tasks_in_Lab/task120230129_1.ipynb` is empty, so it provides a filename example but no code or structure to imitate. These observations are a style guide, not an instructor-issued grading rubric. An actual assignment's requirements take priority.
+## 1. The rules
 
-## 1. Understand the course's approach
+These hold in every lab. Follow them in every new task.
 
-The progression is:
+1. **One idea per cell.** Most code cells are 1-10 lines. Do not put a whole task in one cell, and do not split a loop or function across cells.
+2. **Headings live in their own markdown cell.** `#` topic, `##` part or section, `###` operation, `####` variant. Always put a space after the `#`.
+3. **Imports come first**, in their own cell, using the course aliases: `np`, `ski`, `plt`.
+4. **Show every result.** End the cell with `ski.io.imshow(...)`, `plt.show()`, a `print(f"...")`, or a bare expression such as `image.shape`.
+5. **Inspect before you assume.** Use one-line cells such as `image.shape`, `type(image)`, `image.dtype`, or the variable itself.
+6. **Copy before editing.** `newImage = image.copy()` when the original must stay unchanged.
+7. **Write the algorithm yourself first.** Use loops, slices, and NumPy arithmetic. Use the library version afterwards, as a comparison.
+8. **Start small.** When the operation is new, show it on a tiny array where every number can be checked by hand (Labs 1, 3, and 5).
+9. **Explain the tricky step in one or two plain sentences**, right after the cell that needs it.
+10. **Restart the kernel and run everything top to bottom** before saving, so the saved outputs come from the current code.
 
-1. Understand Python variables, loops, and functions.
-2. Understand NumPy arrays, dimensions, indexing, and arithmetic.
-3. Treat an image as an array and manipulate its pixels directly.
-4. Build image-processing algorithms from those operations.
-5. Show the output so the effect of each step is visible.
-6. Use intensity distributions and cumulative distributions to adjust contrast and match a reference image, then compare manual and library results.
+## 2. How the labs build on one another
 
-Use simple procedural code. Small functions are appropriate when a calculation becomes reusable, as in Lab 3. The reference notebooks do not build classes, application frameworks, configuration systems, or elaborate utility layers.
+| Lab | New idea | Pattern it adds to the style |
+| --- | --- | --- |
+| 1 | Python and NumPy basics | Concept → tiny example → `print(f"...")` with `# Output:` comments |
+| 2 | An image is a NumPy array | Read → display → operate with slices and arithmetic → display → explain |
+| 3 | New pixels from old pixels | `np.zeros` canvas → nested loops → function with a separator line → call → inspect |
+| 4 | Intensity distributions | Shared plot helper; setup / manual / library banners in one cell |
+| 5 | Neighborhoods and kernels | Tiny 1D/2D demonstration → same loop on an image → library under `# Library` |
 
-For a task about implementing an algorithm, keep that algorithm visible. Follow Lab 3's use of loops, slicing, arithmetic, and array allocation instead of replacing the exercise with a ready-made resize call. Basic NumPy operations are part of the approach: the shrinking example explicitly uses `.mean()`, and Lab 4's manual implementations use `np.histogram`, `.cumsum()`, array indexing, and `np.argmin`. Manual implementation does not require writing every operation as a pixel loop. Lab 4 explicitly follows its manual algorithms with scikit-image comparisons.
+Choose the lab closest to your task and copy its layout. Section 3.4 has a table for choosing.
 
-## 2. Match the notebook structure
+## 3. Notebook structure
+
+### 3.1 Cell rhythm
+
+The basic unit, repeated through every lab:
+
+```text
+[markdown]  short heading for the operation
+[markdown]  one or two sentences, if needed ("To crop the image, use slicing.")
+[code]      do the operation
+[code]      show or inspect the result
+[markdown]  why it works / what to watch for, if needed
+```
+
+The operation and its display may share one cell (Lab 2 does this often), or be separate (Lab 3 does). Separate them when the operation is longer or when checking the result is part of the lesson.
+
+### 3.2 Opening a notebook
+
+| Lab | First cells |
+| --- | --- |
+| 1 | `# python` → `## Definitions` → a markdown explanation |
+| 2 | `# *Lab 2 will focus on how to read an image and manipulate it.*` (goal line) → `# SKImage` → `## Part 1` |
+| 3 | Import cell → `# Nearest Neighbor Image Interpolation` |
+| 4 | One markdown cell: `# Lab: <Title>`, a welcome paragraph, a numbered list of the algorithms, "Let's start by importing..." → import + helper cell |
+| 5 | Import cell → `# Correlation` |
+
+For a new task, the safe default is: title cell, an optional italic goal line, then the import cell.
+
+### 3.3 How each lab is laid out, cell by cell
+
+Each `[markdown]` / `[code]` label is one notebook cell. The labels are for this guide; do not type them in the notebook.
+
+**Lab 1: concept → example.** Explanation-heavy with many small cells.
+
+```text
+[markdown]  # python                      ← big topic
+[markdown]  ## Definitions                ← section
+[markdown]  2–5 lines / bullet list explaining the idea
+[code]      small example + print(f"...") + "# Output: ..." comments
+[markdown]  ### Integers (int)            ← one sub-topic per heading
+[markdown]  *   Stores whole numbers.
+[code]      example
+...
+[markdown]  # numpy
+[markdown]  ## Install numpy  →  [code] !pip install numpy
+[markdown]  ## Import library →  [code] import numpy as np
+[markdown]  ### Zero Array → #### 1D → [code] → #### 2D → [code] → #### N-D → [code]
+[code]      type(zeroArray)               ← one-line inspection cell
+[markdown]  ## Access one row → [code] nuArray[1]
+[markdown]  ## Access one element → [code] nuArray[2,1]
+```
+
+**Lab 2: operation → display → explanation.**
+
+```text
+[markdown]  # *Lab 2 will focus on how to read an image and manipulate it.*   ← goal line
+[markdown]  # SKImage
+[markdown]  ## Part 1
+[markdown]  ### Read image
+[code]      import skimage as ski
+            image = ski.io.imread(r"https://...")
+[code]      ski.io.imshow(image)          ← display in its own cell
+[markdown]  To read gray image.           ← "To ..." lead-in sentence
+[code]      read with as_gray=True
+[code]      ski.io.imshow(x)
+[markdown]  ### Image Manipulation
+[markdown]  short explanation + "to increase brightness in the image."
+[code]      operation + imshow in one cell
+[markdown]  explanation of WHY (copy, channel indexing, ...)
+...
+[markdown]  ## Part 2
+[code]      imports repeated at the start of the part
+...
+[markdown]  # CV2                          ← second library, same pattern
+```
+
+**Lab 3: code first, build the algorithm up.** Very little prose.
+
+```text
+[code]      import numpy as np / import skimage as ski      ← imports first
+[markdown]  # Nearest Neighbor Image Interpolation
+[code]      image = ski.data.astronaut(); ski.io.imshow(image)
+[code]      image.shape                                      ← inspect
+[code]      fixed-size demo: np.zeros(...) canvas + nested loops
+[code]      ski.io.imshow(result)
+[code]      def function(...) ... return
+            #----------------------------------------#      ← separator
+            parameters + call
+[code]      result.shape
+[code]      ski.io.imshow(result)
+[markdown]  ## Zooming (NNeighbor)
+[code]      crop + call the same function + imshow           ← apply to a new case
+[markdown]  # Image Interpolation (Shrinking)
+[code]      512/2                                            ← scratch calculation cell
+[code]      loop version
+[code]      ski.io.imshow(...)
+[markdown]  # BL interpolation
+[code]      single-point example with a "# Test" and expected value
+[code]      full-image function
+[code]      load image → [code] call with new size + imshow
+```
+
+**Lab 4: one long section per algorithm.** The most complete layout.
+
+```text
+[markdown]  # Lab: <Title>
+            1-paragraph welcome/overview
+            numbered list of the algorithms covered (bold names)
+            "Let's start by importing our libraries and defining a helper..."
+[code]      all imports + shared helper function (plot_img_and_hist)
+[markdown]  ---
+            ## 1. <Algorithm name>
+            **Concept:** what it does and when it helps
+            **The Math:** $$ LaTeX formula $$  + what the symbols mean
+[code]      # ==========================================
+            # 1. SETUP: <prepare input>
+            # ==========================================
+            ...input + plot
+            # ==========================================
+            # 2. MANUAL IMPLEMENTATION
+            # ==========================================
+            def manual_<name>(...): numbered "# 1. ..., # 2. ..." step comments
+            call + plot + print checks
+            # ==========================================
+            # 3. SKIMAGE IMPLEMENTATION
+            # ==========================================
+            library call + plot
+[markdown]  ---
+            ## 2. <Next algorithm>
+...
+```
+
+**Lab 5: numbers first, then the image.** Small numerical arrays prove the idea before it touches a picture.
+
+```text
+[code]      import numpy as np / skimage as ski / matplotlib.pyplot as plt
+            from scipy.ndimage import convolve                 ← imports first
+[markdown]  # Correlation
+[code]      tiny impulse: zeroArray_5 = np.zeros(5); zeroArray_5[2] = 1; zeroArray_5
+[markdown]  Filter
+[code]      correlation_filter = np.array([...]); correlation_filter
+[code]      output size = input.size - filter.size + 1 → np.zeros(...)
+[code]      for i ...: out[i] = np.dot(window, filter) → out   ← final expression shows it
+[markdown]  ## bigger matrix   → repeat with 7 elements
+[markdown]  # Convolution      → filter[::-1], same loop
+[markdown]  # Padding → ## For 1D → np.pad + same-size loop
+                      → ## For 2D → np.pad + nested loop with np.sum(window * filter)
+[code]      read gray image (as_gray=True) + ski.io.imshow
+[markdown]  # Filter            → kernel → pad → nested loop
+[code]      plt.subplots(1, 2): original | filtered            ← side-by-side result
+[markdown]  # median            → noisy image → pad → np.median loop → imshow
+[markdown]  # Function          → ski.filters.median(...) → imshow ← library check
+[markdown]  # Laplacian 2D      → 6×6 step-edge matrix → formula loop with print(f"...")
+[markdown]  # Laplacian filter  → kernel + manual loop → convolve(...)
+[markdown]  # laplace on image  → convolve → image - laplacian → imshow
+[code]      Sobel_x / Sobel_y → manual loop → |Gx| + |Gy| → imshow
+[markdown]  # Library           → convolve with the Sobel kernels → imshow
+```
+
+### 3.4 Which layout to use
+
+| The task asks you to... | Copy | Template |
+| --- | --- | --- |
+| Practice Python or NumPy basics | Lab 1 | concept → small example → `print` |
+| Edit pixels, crop, draw, split channels | Lab 2 | Template A, Part 1 only |
+| Implement a resizing or pixel-loop algorithm | Lab 3 | Template A with the function section |
+| Implement an algorithm and compare with scikit-image, especially histograms | Lab 4 | Template B |
+| Apply a kernel, median, Laplacian, or Sobel filter | Lab 5 | Template C |
+| A larger project mixing several topics | Each part from its closest lab | `## Part 1`, `## Part 2`, ... as in Lab 2 (see 3.5) |
+
+### 3.5 Projects that combine labs
+
+A mini project is several lab patterns in one notebook. Split it into Parts, one per step of the algorithm, and write each Part in the style of the lab it comes from. Show each step on a small array before the full image, as in Lab 5.
+
+For example, [Mini Project 1](miniprojects/miniproject1cv/miniproject1/) (seam carving) maps onto the labs like this. Its notebook, [miniproject1ali.ipynb](miniprojects/miniproject1cv/miniproject1/miniproject1ali.ipynb), is a worked example of this section.
+
+| Project requirement | Closest lab pattern |
+| --- | --- |
+| Energy `\|∂I/∂x\| + \|∂I/∂y\|`, no predefined functions | Lab 5 manual gradient loop (section 6.4, Sobel) or NumPy differences of neighbor pixels. Do not use `convolve` or `ski.filters` for the energy. |
+| Check the energy on a tiny array | Lab 5 `matrix3` step-edge demonstration |
+| Build a smaller image by copying the pixels you keep | Lab 3 canvas filled by loops (section 6.2) |
+| Repeat until half the width or height | A function with a separator line and a clear call (Lab 3) |
+| Show removed seams in red | Lab 2 drawing with `(255,0,0)` on a `.copy()` of the image (section 6.1) |
+| Original / resized / seams figures | Lab 5 `plt.subplots` before/after cell (section 5.5) |
+
+The brief's rules come first: here, the energy must be written by hand, images up to 800×800 must work, and both output images are required.
+
+## 4. Writing the markdown cells
 
 ### Headings
 
-Use short markdown headings, usually in their own cells:
+Short, plain, and about the operation: "Read image", "Image array properties", "Draw plus sign", "Zooming (NNeighbor)", "Padding", "For 2D", "Library". Lab 4 numbers its algorithm headings (`## 1. Histogram (Contrast) Stretching`) and starts each with a `---` rule.
 
-```markdown
-# Image Manipulation
-## Part 1
-### Read image
-### Image array properties
-### Draw plus sign
-```
+### Explanations
 
-The labs use `#` for major topics or libraries, `##` for parts or subtopics, `###` for individual operations, and sometimes `####` for variants such as 1D and 2D arrays. Use only the levels needed. A short task does not need multiple Parts.
+- Lead in with **"To ..."**: "To read gray image.", "To get a section of the image (crop the image).", "To create a gray noise image use rand", "To draw shapes."
+- Explain the *why* after a tricky cell, in plain words. From Lab 2: "First, we copy the image to a new variable, because we don't want to change the original image..."
+- Use bullet lists for definitions (Lab 1):
 
-Some original headings omit the space after `#`. Add the space in new work so markdown renders reliably. A heading can share a markdown cell with a short definition, as it sometimes does in Lab 1.
+  ```markdown
+  *   Immutable: Once the object is created, its content cannot be changed.
+  *   Mutable: The content of the variable can be changed without changing the memory address.
+  ```
 
-### Cell rhythm
+- Put code names in backticks: `image[:,:,0]`, `.shape`, `np.pad`.
+- For a Lab 4-style algorithm, use the two labeled paragraphs:
 
-Use this sequence as the default:
+  ```markdown
+  **Concept:** <what it does and when it helps>
 
-```text
-Markdown: short operation heading
-Markdown: brief explanation, if needed
-Code:     perform the operation
-Code:     inspect or display the result
-Markdown: explain an important detail, if needed
-```
+  **The Math:**
+  $$I_{out} = \frac{I_{in} - I_{min}}{I_{max} - I_{min}} \times 255$$
 
-The labs also put an operation and its display in the same cell. Both are valid. Separate the display when the operation is longer or when checking the result is a useful teaching step.
+  Where $I_{min}$ and $I_{max}$ are ...
+  ```
 
-Keep cells focused on one concept. Many cells are just one expression or a few lines, but function definitions naturally take longer. Do not split a loop or function across cells, and do not combine the entire task into one large cell.
+- Keep it short. Lab 3 and Lab 5 have almost no prose; Lab 1 and Lab 4 have the most. Match the lab you are copying, and spell words correctly even where the original has typos.
 
-Lab 1 is explanation-heavy, Lab 2 alternates explanations and image operations, and Lab 3 is mostly code. Lab 4 uses numbered algorithm headings, occasional **Concept:** and **The Math:** explanations, and longer code cells divided by numbered comments such as `SETUP`, `MANUAL IMPLEMENTATION`, and `SKIMAGE IMPLEMENTATION`. Match the closest example instead of forcing the same amount of prose or the same cell length into every task.
+## 5. Writing the code cells
 
-### Imports and setup
+### 5.1 Imports
 
-Use the aliases from the labs:
+| Style | Imports | Used in |
+| --- | --- | --- |
+| Earlier labs | `import numpy as np` / `import skimage as ski` | Labs 1-3, 5 |
+| Plotting | `import matplotlib.pyplot as plt` | Labs 4, 5 |
+| Direct skimage imports | `from skimage import exposure, data, io` | Lab 4 |
+| Filtering library | `from scipy.ndimage import convolve` | Lab 5 |
+| OpenCV in Colab | `import cv2` / `from google.colab.patches import cv2_imshow` | Lab 2 |
 
-```python
-import numpy as np
-import skimage as ski
-```
+With `import skimage as ski`, write `ski.data.camera()`, `ski.io.imread(...)`, `ski.filters.median(...)`. With the Lab 4 style, write `data.camera()`, `io.imread(...)`, `exposure.equalize_hist(...)`. Pick one style per notebook. Import only what the notebook uses; Lab 4's `color` and `urllib.request` are unused.
 
-For an OpenCV section in Google Colab:
+### 5.2 Naming
 
-```python
-import cv2
-from google.colab.patches import cv2_imshow
-```
+The labs mix styles. Follow the lab you are copying and keep one style inside a section.
 
-Put imports before their first use, normally in a small setup cell. Lab 2 sometimes combines an import with loading an image and repeats imports at the start of Part 2; a separate import cell is a useful default, not a strict rule observed everywhere.
+| What | Style | Examples from the labs |
+| --- | --- | --- |
+| Images and results (Labs 2, 3, 5) | camelCase | `image`, `newImage`, `imCamera`, `scaledImage`, `newSaltPepperImage`, `sharp_image` |
+| Images and results (Lab 4) | snake_case with `img_` prefix | `img_original`, `img_low_contrast`, `img_eq_manual`, `img_eq_skimage` |
+| Small demo arrays | camelCase + kind | `zeroArray`, `randomArray`, `nuArray`, `newArr` |
+| Lab 5 demo arrays | `topic_` + camelCase + size | `zeroArray_5`, `correlation_newMatrix_7`, `correlation_2dFilter_5` |
+| Sizes and positions | camelCase | `height`, `width`, `midHeight`, `midWidth` |
+| Loop indexes | single letters | `i` rows, `j` columns, `k` channels, `c` channels in Lab 4 |
+| Functions and parameters | snake_case | `nearest_neighbor_upscale`, `width_scale`, `new_width`, `manual_contrast_stretch` |
+| Kernels | descriptive | `averageFilter`, `laplacian_kernel`, `Sobel_x`, `Sobel_y` |
+| Manual vs library results | suffix | `img_eq_manual` / `img_eq_skimage`, `newImage` / `n` |
+| Temporary values | short | `tempArray`, `hist`, `pdf`, `cdf`, `mapping`, `x`, `h` |
 
-Lab 4 uses direct imports from skimage and Matplotlib:
+Name the library result so it is clear (`medianSkimage` rather than `n`). Do not copy the typos `widht`, `NatrureImage`, `croped_section`, `Soble_image`.
 
-```python
-import numpy as np
-import matplotlib.pyplot as plt
-from skimage import exposure, data, io
-```
+### 5.3 Layout and indentation
 
-Its original setup also imports `color` and `urllib.request`, but neither is used in the notebook. Include imports needed for the new task. Use `data.camera()` and `io.imread(...)` with this import style; use `ski.data.camera()` and `ski.io.imread(...)` with the earlier labs' style.
+- Lab 3's nearest-neighbor and shrinking code, and Lab 5's 1D padding loop, use **2-space** indentation. Everything else uses **4 spaces**. Use 4 spaces in new work, and never mix the two inside one block.
+- Blank lines separate the steps of a longer cell. Lab 5's plotting cell puts a blank line between each subplot's group of lines.
+- A function and its call share one cell, divided by a separator line (Lab 3):
 
-The notebooks contain Colab metadata. Lab 2 also uses Colab-specific imports and `/content/` paths. Adapt paths and display code if working locally. Lab 1 includes `!pip install numpy`; include installation cells only when the environment needs them.
+  ```python
+  def nearest_neighbor_upscale(image, width_scale, height_scale):
+      ...
+      return scaledImageCanva
+  #------------------------------------------------------------------------------------------------------------------------------------#
+  width_scale = 3
+  height_scale = 3
+  scaledImage = nearest_neighbor_upscale(image, width_scale, height_scale)
+  ```
 
-## 3. Match the writing and naming style
+- In Lab 4, the setup, manual, and library steps share one cell divided by banners:
 
-Write short, plain explanations describing the operation or the reason behind it. Suitable examples are:
+  ```python
+  # ==========================================
+  # 2. MANUAL IMPLEMENTATION
+  # ==========================================
+  ```
 
-- "To get a section of the image, use slicing."
-- "First, we copy the image because we want to keep the original."
-- "Each pixel is copied into a larger block in the new image."
+### 5.4 Comments
 
-Use bullets for definitions and backticks for code expressions such as `image[:,:,0]`. Explain important details such as shared arrays, row/column order, or intensity ranges. Avoid a long introduction before a simple operation.
+| Kind | Example | From |
+| --- | --- | --- |
+| Expected output | `# Output: X: 10, Y: 20` | Lab 1 |
+| Note on behavior | `# Note: x's address changed.` | Lab 1 |
+| Section inside a cell | `# --- Immutable Example (int) ---` | Lab 1 |
+| Alternative form | `# OR` | Lab 1 |
+| What a slice selects | `# rows`, `# columns`, `#red line`, `# draw a square` | Lab 2 |
+| Test with expected value | `# Test` … `print(bilinear_interpolation(1.5, 1.5, points))  # 2.5` | Lab 3 |
+| Numbered algorithm steps | `# 1. Calculate the histogram`, `# 2. Calculate the ... (PDF)` | Lab 4 |
+| One-line purpose | `# Resize the image using bilinear interpolation` | Lab 3 |
 
-The naming style is mixed. Follow the section you are extending:
+Comments say what a step does or why. Do not comment every line.
 
-| Use | Examples from the labs |
+### 5.5 Showing results
+
+| Situation | How the labs show it |
 | --- | --- |
-| Small demonstrations | `x`, `y`, `nuArray`, `zeroArray` |
-| Images and intermediate results | `image`, `newImage`, `imCamera`, `BrightnessIncrease` |
-| Sizes and positions | `height`, `width`, `midHeight`, `midWidth` |
-| Loop indexes | `i` for rows, `j` for columns, `k` for channels |
-| Functions and parameters | `nearest_neighbor_upscale`, `width_scale`, `height_scale`, `new_width` |
-| Other result names | `scaledImage`, `resized_image`, `zoomed_image` |
-| Lab 4 functions | `plot_img_and_hist`, `manual_contrast_stretch`, `manual_histogram_equalization`, `calculate_cdf`, `manual_match_histograms` |
-| Lab 4 intermediate values and comparisons | `hist`, `pdf`, `cdf`, `mapping`, `src_img`, `ref_img`, `img_eq_manual`, `img_eq_skimage` |
+| An image (Labs 2, 3, 5) | `ski.io.imshow(image)` as the last line |
+| A gray float or signed result | `plt.imshow(result, cmap='gray')` |
+| An array, shape, or type | A bare final expression: `image.shape`, `zeroArray_5`, `type(img)` |
+| A labeled value | `print(f"2D zero array\n{zeroArray}")` |
+| A loop trace (Lab 5) | `print(f"index({i}, {j}): {matrix3[i+1,j]} + ... - {4*matrix3[i,j]}")` |
+| Before / after (Lab 5) | `plt.subplots(1, 2, figsize=(12, 6))` with titles and `axis('off')` |
+| Image + histogram (Lab 4) | `plot_img_and_hist(image, "Title")` |
+| OpenCV in Colab (Lab 2) | `cv2_imshow(img)` |
 
-Use similar short, understandable names. Keep existing names when extending a notebook, but do not introduce spelling errors just to imitate it.
+`ski.io.imshow` prints a deprecation warning in recent scikit-image versions. It is the labs' display style; if it stops working, use `plt.imshow(image, cmap='gray')` in the same place.
 
-Comments should explain a useful step, for example `# rows`, `# red line`, or `# Copy each pixel into a larger block`. Lab 1 also uses expected-output comments and f-strings:
+The Lab 5 before/after cell, which is worth reusing:
 
 ```python
-print(f"2D zero array\n{zeroArray}")
+fig, axes = plt.subplots(1, 2, figsize=(12, 6))
+
+axes[0].imshow(image, cmap='gray')
+axes[0].set_title('Original Image')
+axes[0].axis('off')
+
+axes[1].imshow(newImage, cmap='gray')
+axes[1].set_title('Filtered Image')
+axes[1].axis('off')
+
+plt.show()
 ```
 
-Lab 3 uses two-space indentation in the nearest-neighbor and shrinking examples and four spaces in bilinear interpolation. Lab 4 uses four spaces. Keep indentation consistent within each function or code block. The nearest-neighbor example below uses two spaces to match its reference section.
+### 5.6 Arrays, dtypes, and copies
 
-## 4. Use the same image-operation patterns
+- **Shapes.** Gray: `(height, width)`. Color: `(height, width, 3)`. Rows come first: `image[row, column, channel]`. Code that reads `image.shape[2]` only works for color images.
+- **Ranges.** `uint8` images hold 0-255. `as_gray=True` and `np.random.rand` give floats in 0.0-1.0. Check `image.dtype` and `image.max()` before choosing a formula.
+- **Canvases.** `np.zeros((h, w, 3), dtype=np.uint8)` for a color output (Lab 3); `np.zeros(image.shape)` (float) for filter results (Lab 5); `np.zeros_like(src)` to copy shape and dtype (Lab 4).
+- **Copies.** `newImage = image` does not copy. A basic slice shares memory. Use `.copy()` before changing pixels you need to keep.
+- **Overflow.** `uint8 + 50` wraps above 255. Convert, clip, and convert back. Signed results (Laplacian, Sobel) need float or signed arrays.
+- **Casting floats to `uint8`.** `astype(np.uint8)` does not rescale 0-1 to 0-255, and values above 255 wrap. Multiply, clip, then cast.
 
-Each block below is an example to use where relevant, not a requirement to include every operation in every task.
+## 6. Algorithm reference
 
-### Read, display, and inspect
+Each algorithm below is written in the lab's style with its known mistakes fixed. The line before the code names the cells it comes from. Copy the block that matches your task. [labs_explained.md](labs_explained.md) explains each one step by step.
+
+### 6.1 Image basics (Lab 2)
+
+**Read, display, inspect** (Lab 2, cells 4-15)
 
 ```python
-image = ski.data.astronaut()
+image = ski.io.imread(r"https://...")
 ski.io.imshow(image)
 ```
 
-Then inspect the array in a separate cell:
+```python
+x = ski.io.imread(r"https://...", as_gray=True)     # gray, float 0-1
+```
 
 ```python
 image.shape
 ```
 
-Other normal inspection cells are `type(image)`, `image.dtype`, or the array variable itself. Lab 2 also reads external images using `ski.io.imread(...)` and `as_gray=True`. Use the task's supplied image when one is specified; built-in examples are useful for demonstrations.
-
-For color images, the array dimensions are `(height, width, channels)`. Gray images have `(height, width)`, so code using `image.shape[2]` assumes a color image.
-
-### Copy, then change pixels
-
 ```python
-newImage = image.copy()
-newImage[0:100] = (255,0,0)
-ski.io.imshow(newImage)
+image.dtype
 ```
 
-For an RGB image, channel 0 is red, channel 1 is green, and channel 2 is blue. Index rows first, columns second:
-
-```python
-cropped_section = image[100:300, 100:300]
-ski.io.imshow(cropped_section)
-```
-
-A basic slice may share memory with the original array. Use `.copy()` on the crop if you will modify it independently. Assignment such as `newImage = image` does not create a separate image.
-
-### Keep one color channel
-
-```python
-red = image.copy()
-red[:,:,1:3] = 0
-ski.io.imshow(red)
-```
-
-This retains a three-channel image with only red values. `image[:,:,0]` by itself is a two-dimensional array of channel intensities.
-
-Lab 2 makes separate red, green, and blue copies, zeroes the other channels, and adds the three results to reconstruct the original. That works because only one component contributes at each channel position.
-
-### Create a canvas
-
-For an 8-bit color output, Lab 3 uses:
-
-```python
-height = image.shape[0]
-width = image.shape[1]
-Canvas = np.zeros((height,width,3), dtype=np.uint8)
-```
-
-Do not make `uint8` a universal requirement. Lab 2 also uses floating-point gray canvases and random images. Choose the dtype and intensity range appropriate to the operation: 8-bit images use 0-255, while the random float images in Lab 2 use values from 0 to below 1. Keep fractional intermediate calculations until conversion is appropriate.
-
-### Implement algorithms step by step
-
-The nearest-neighbor section in Lab 3 follows this progression:
-
-1. Load and display an image; inspect its shape.
-2. Demonstrate horizontal enlargement with fixed dimensions and nested loops.
-3. Generalize the operation into a function with width and height scale parameters.
-4. Call the function, inspect the output shape, and display the result.
-5. Apply the same function to a cropped region to demonstrate zooming.
-
-Use this progression when it helps explain a reusable algorithm. It is not mandatory for a simple crop or channel edit. The lab's shrinking example stays as a loop without a generalized function, and bilinear interpolation uses a scalar example followed by an image function.
-
-For shrinking, the lab loops through output rows, columns, and channels, takes a 2-by-2 input block, and assigns its mean to one output pixel. For bilinear interpolation, it maps each output position to the input, finds four neighboring pixels, and combines them using fractional weights. Keep these steps explicit when implementing similar tasks.
-
-## 5. A complete example of the cell layout
-
-This is a small Lab 3-style task you can adapt. Each numbered item is a separate notebook cell; the cell labels belong in this guide, not in the notebook source. This example assumes an RGB `uint8` image and positive integer scale factors.
-
-**Cell 1 - code: imports**
-
-```python
-import numpy as np
-import skimage as ski
-```
-
-**Cell 2 - markdown**
-
-```markdown
-# Nearest Neighbor Image Interpolation
-```
-
-**Cell 3 - code: read and display**
-
-```python
-image = ski.data.astronaut()
-ski.io.imshow(image)
-```
-
-**Cell 4 - code: inspect**
-
-```python
-image.shape
-```
-
-**Cell 5 - markdown**
-
-```markdown
-## Increase image width
-
-To double the width, copy each pixel into two adjacent columns.
-```
-
-**Cell 6 - code: fixed-size demonstration for this 512-by-512 image**
-
-```python
-scaledImageCanva = np.zeros((512,1024,3), dtype=np.uint8)
-for i in range(image.shape[0]):
-  for j in range(image.shape[1]):
-    scaledImageCanva[i, j*2:(j*2)+2] = image[i,j]
-```
-
-**Cell 7 - code: display**
-
-```python
-ski.io.imshow(scaledImageCanva)
-```
-
-**Cell 8 - markdown**
-
-```markdown
-## Scale width and height
-
-Use a function so we can choose the width and height scale factors.
-```
-
-**Cell 9 - code: generalize and call**
-
-```python
-def nearest_neighbor_upscale(image, width_scale, height_scale):
-  height = image.shape[0]
-  width = image.shape[1]
-  channels = image.shape[2]
-  scaledImageCanva = np.zeros((height*height_scale,width*width_scale,channels), dtype=np.uint8)
-  for i in range(height):
-    for j in range(width):
-      scaledImageCanva[i*height_scale:(i+1)*height_scale, j*width_scale:(j+1)*width_scale] = image[i,j]
-  return scaledImageCanva
-#--------------------------------------------------------------------#
-width_scale = 3
-height_scale = 3
-scaledImage = nearest_neighbor_upscale(image,width_scale,height_scale)
-```
-
-**Cell 10 - code: inspect**
-
-```python
-scaledImage.shape
-```
-
-The expected shape is `(1536, 1536, 3)`.
-
-**Cell 11 - code: display the function result**
-
-```python
-ski.io.imshow(scaledImage)
-```
-
-**Cell 12 - markdown**
-
-```markdown
-## Zooming (NNeighbor)
-
-Crop a section of the image, then enlarge it using the same function.
-```
-
-**Cell 13 - code: apply to a crop**
-
-```python
-cropped_section = image[0:200, 100:300]
-zoomed_image = nearest_neighbor_upscale(cropped_section, 2, 2)
-ski.io.imshow(zoomed_image)
-```
-
-The cropped region is `(200, 200, 3)` and the zoomed result is `(400, 400, 3)`.
-
-For a Lab 2-style task, reuse the shorter sequence of heading, explanation, image operation, and display. Add a function only when the task benefits from it.
-
-## 6. Follow Lab 4 for histogram tasks
-
-### Section structure and plotting
-
-Lab 4 starts with a topic overview and a list of its three algorithms, then defines `plot_img_and_hist(image, title, bins=256)` once. Each algorithm section follows this pattern:
-
-```text
-Markdown: numbered algorithm heading; concept or formula when useful
-Code:     prepare the input and show its image and histogram
-Code:     define and call the manual implementation; show the result
-Code:     call the scikit-image implementation; show the result
-```
-
-In the original notebook, the setup, manual code, and library comparison for one algorithm share a single code cell, separated by numbered comment banners. Keeping them together matches Lab 4; splitting them at those boundaries also preserves the teaching sequence.
-
-The plotting helper uses `plt.subplots(1, 2, figsize=(12, 4))`: the image is on the left and its histogram is on the right. Gray images use `cmap='gray'` with limits 0 and 255; RGB images get separate red, green, and blue histogram traces. It uses `.ravel()` to supply pixel values to the histogram, labels the plots, calls `plt.tight_layout()`, and finishes with `plt.show()`.
-
-Reuse one plotting helper when comparing several outputs. Keep the intensity scale consistent so the pictures and histograms can be compared fairly. For comparable 8-bit histogram bins, explicitly use `range=(0, 256)` in the helper's `axes[1].hist(...)` calls; setting the x-axis limits alone does not fix the bin edges.
-
-### Contrast stretching
-
-The lab creates a low-contrast gray image from `data.camera()` by compressing its values to 100-150. It then:
-
-1. Finds `img_min` and `img_max`.
-2. Converts to float before calculating the new intensities.
-3. Applies a linear mapping to the requested output range.
-4. Converts the result to `uint8`, displays it, and prints the resulting minimum and maximum.
-5. Compares with `exposure.rescale_intensity(img_low_contrast, out_range=(0, 255))`.
-
-For a general output range, the corrected formula is:
-
-```text
-output = (input - old_min) / (old_max - old_min) * (new_max - new_min) + new_min
-```
-
-The lab multiplies by `new_max` instead of `new_max - new_min`. Its demonstrated 0-255 case works, but use the corrected expression for a nonzero lower bound. A constant input has `old_max == old_min`; define a simple policy, such as filling the output with `new_min`, before dividing.
-
-### Histogram equalization
-
-The manual function in cell 6 shows the full calculation:
-
-1. Count 256 intensity bins using `np.histogram(img.flatten(), 256, [0, 256])`.
-2. Divide counts by the number of pixels to obtain `pdf`.
-3. Use `pdf.cumsum()` to obtain `cdf`.
-4. Multiply the CDF by 255 and cast it to `uint8` to create `map_to_s`.
-5. Apply the lookup table with `map_to_s[img]`.
-
-Keep those intermediate variables visible rather than compressing everything into one expression. This example assumes a nonempty, 8-bit gray image whose pixel values can index the 256-entry table.
-
-The comparison in the notebook is:
-
-```python
-img_eq_skimage = exposure.equalize_hist(img_unequalized)
-img_eq_skimage = (img_eq_skimage * 255).astype(np.uint8)
-plot_img_and_hist(img_eq_skimage, "Skimage Histogram Equalization")
-```
-
-This cell depends on the earlier imports, helper, and `img_unequalized` setup. The explicit conversion puts the library result on the helper's 0-255 display scale. Describe the manual method as the lab's direct CDF mapping; it does not subtract the first nonzero CDF value.
-
-### Histogram matching
-
-Lab 4 uses two images: a source to modify and a reference whose intensity distribution is the target. Its manual implementation:
-
-1. Defines `calculate_cdf(channel)` using a histogram, cumulative sum, and normalization.
-2. Creates `matched = np.zeros_like(src)`.
-3. Loops over the RGB channels, calculating source and reference CDFs separately.
-4. Builds a 256-entry `uint8` lookup table.
-5. For each source intensity, uses `np.argmin(np.abs(ref_cdf - src_cdf[src_pixel_val]))` to find a reference intensity with the closest CDF value.
-6. Applies the table with `mapping[src_channel]` and stores the result in the corresponding output channel.
-
-Then it compares with `exposure.match_histograms(src_img, ref_img, channel_axis=-1)`. Preserve the distinction between source and reference in names and plot titles. The manual lookup method assumes nonempty 8-bit RGB arrays; different image dimensions are acceptable because it compares distributions, not corresponding pixels.
-
-Compare the resulting images and histograms without requiring exact pixel equality between manual and library methods. Use source and reference images whose appearance you have actually checked; the notebook's cinematic descriptions are labels, not proof of what a remote image contains.
-
-## 7. Copy the style while correcting mistakes
-
-Cell numbers below are one-based positions in the notebook, including markdown cells. They are not execution counts.
-
-| Location | Detail to correct or account for |
-| --- | --- |
-| Lab 1, cells 3-8 | The value/reference explanation is simplified. Python assignment binds a name to an object; rebinding an integer differs from mutating a shared list. Do not explain assignment as always copying data. |
-| Lab 1, cells 59-61 | `listArray = [...]` creates a Python list despite its print label. Use `np.array(...)` to create a NumPy array. |
-| Lab 1, cells 63-64 | The heading says Int, but the example specifies `np.float16`. Make headings and dtype descriptions agree with the code. |
-| Lab 2, cell 11 | Use the property `image.dtype`, not `image.dtype()`. |
-| Lab 2, cells 18, 20, and 62 | Adding 50 directly to `uint8` can wrap values above 255. For brightness with saturation, convert to a wider type before addition, clip, and convert back. |
-| Lab 2, cell 31 | `widht` should be `width`. The dimensions shown draw a rectangle, despite the square comment. Saved output does not prove the current source runs from a fresh kernel. |
-| Lab 2, cells 58-60 | `cv2.imshow("img.png")` has a saved Colab error. The working sequence reads the image with `cv2.imread(...)` and then calls `cv2_imshow(img)`. |
-| Lab 2, OpenCV section | OpenCV color images use BGR ordering, so the RGB channel meanings from the skimage section must be adjusted. |
-| Lab 3, cell 9 | It displays the earlier `scaledImageCanva`; display `scaledImage` to show the function result inspected in cell 8. |
-| Lab 3, cells 18-19 | Two different functions are named `bilinear_interpolation`; the second replaces the first. Use distinct names if both examples must remain callable. |
-| Labs 2-3, saved outputs | There are deprecation warnings for `ski.io.imshow`. It is the reference display style; if the task environment no longer supports it, use a small Matplotlib display cell and keep the same notebook structure. |
-| Lab 4, cells 3-4 | General contrast stretching needs the factor `new_max - new_min`, and constant images need handling before division by `img_max - img_min`. |
-| Lab 4, cell 2 | The plotting helper assumes gray intensities on a 0-255 scale. Adapt its limits for float images in 0-1, and use fixed histogram bin ranges when comparing distributions. |
-| Lab 4, cells 6 and 8 | The manual lookup tables assume integer intensities in 0-255. The equalization example is gray; the matching example expects color channels. Check those assumptions before reusing them. |
-
-For ordinary brightness increase on an 8-bit image, a corrected small example is:
+**Brightness without overflow** (cells 16-21)
 
 ```python
 BrightnessIncrease = image.astype(np.int32) + 50
@@ -423,37 +408,714 @@ BrightnessIncrease = np.clip(BrightnessIncrease, 0, 255).astype(np.uint8)
 ski.io.imshow(BrightnessIncrease)
 ```
 
-Casting a float image in the range 0-1 straight to `uint8` does not rescale it to 0-255. Check the range before copying a conversion pattern. Also state an algorithm's assumptions: the Lab 3 functions expect color images, nearest-neighbor block replication expects positive integer scales, and the fixed shrinking example assumes a 512-by-512 input.
+**One color channel**
 
-Correct spelling in new headings and variables. Preserve the simple teaching style without reproducing typos, stale outputs, or incorrect labels.
+```python
+BrightnessIncrease = image.astype(np.int32)
+BrightnessIncrease[:,:,0] += 50          # red channel
+BrightnessIncrease = np.clip(BrightnessIncrease, 0, 255).astype(np.uint8)
+ski.io.imshow(BrightnessIncrease)
+```
 
-## 8. Steps to follow for every new task
+**Crop** (cells 22-24)
 
-1. **Read the task requirements.** Identify the required images, operations, outputs, and whether the algorithm must be manual.
-2. **Choose the closest lab example.** Use Lab 1 for array basics, Lab 2 for direct image manipulation, Lab 3 for loop-based resizing, and Lab 4 for histogram algorithms and manual/library comparisons.
-3. **Create the notebook cells.** Use a short title, relevant imports, and small sections matching the requested operations.
-4. **Load and inspect the input.** Show it and check its shape, dtype, and relevant intensity range.
-5. **Implement one operation at a time.** Use slices and arithmetic for simple changes; allocate and fill an output array when the algorithm requires it.
-6. **Explain the important detail.** Add a short note about the slice, copy, formula, or coordinate mapping the reader needs to understand.
-7. **Show intermediate and final results.** Inspect dimensions when resizing; display the variable produced by the current step. For histogram tasks, show the image and its distribution using the shared plotting helper and compare manual/library outputs where requested.
-8. **Generalize when useful.** Add a small function and a clear call when parameters or repeated use justify it.
-9. **Restart the kernel and run all cells in order.** Fix missing variables, path problems, overwritten function names, and stale outputs. Save the resulting notebook.
-10. **Use the required submission name and location.** `Tasks_in_Lab/` exists in this project, but its single empty file is not enough evidence to infer a mandatory student-ID naming convention.
+```python
+# rows
+ski.io.imshow(image[100:300])
+```
 
-### Final checklist
+```python
+# columns
+ski.io.imshow(image[:,100:300])
+```
 
-- [ ] The notebook solves the actual assignment requirements.
-- [ ] Its structure resembles the relevant Lab 1, 2, 3, or 4 examples.
-- [ ] Headings and explanations are short and useful.
-- [ ] Imports use the familiar aliases and appear before use.
-- [ ] Each cell has a clear purpose; algorithms are visible and easy to follow.
-- [ ] Images are copied when independent edits are needed.
-- [ ] Rows, columns, channels, dtypes, and value ranges are handled correctly.
-- [ ] The current operation's result is inspected or displayed.
-- [ ] Function assumptions match the input and parameters.
-- [ ] Histogram tasks use suitable intensity ranges and clearly labeled source, reference, manual, and library results where applicable.
-- [ ] A fresh top-to-bottom run succeeds and the outputs are saved.
+**Noise images** (cells 25-28)
+
+```python
+mat = np.random.rand(512,512)            # gray noise
+matRGB = np.random.rand(512,512,3)       # colored noise
+```
+
+**Draw a rectangle on a canvas** (cells 29-31)
+
+```python
+Canvas = np.zeros((512,512))
+
+# draw a rectangle
+x = 100
+y = 200
+width = 100
+height = 200
+
+Canvas[y:y+height, x:x+width] = 1
+ski.io.imshow(Canvas)
+```
+
+**Colored bands and a plus sign** (cells 37-45)
+
+```python
+image = NatureImage.copy()
+
+#red line
+image[0:100] = (255,0,0)
+ski.io.imshow(image)
+```
+
+```python
+imCamera = ski.data.camera()
+midHeight = int(imCamera.shape[0]/2)
+midWidth = int(imCamera.shape[1]/2)
+imCamera[midHeight-50:midHeight+50] = 0
+imCamera[:,midWidth-50:midWidth+50] = 0
+ski.io.imshow(imCamera)
+```
+
+**Split and recombine channels** (cells 46-53)
+
+```python
+red = NatureImage.copy()
+green = NatureImage.copy()
+blue = NatureImage.copy()
+
+red[:,:,1:3] = 0
+
+green[:,:,0] = 0
+green[:,:,2] = 0
+
+blue[:,:,0:2] = 0
+```
+
+```python
+n = red + green + blue
+ski.io.imshow(n)
+```
+
+**OpenCV in Colab** (cells 54-62). OpenCV stores color as **BGR**, so channel 0 is blue.
+
+```python
+img = cv2.imread(r"/content/img.png")
+cv2_imshow(img)
+```
+
+### 6.2 Resizing (Lab 3)
+
+**Fixed horizontal enlargement** (cells 3-6)
+
+```python
+scaledImageCanva = np.zeros((512,1024,3),dtype=np.uint8)
+for i in range(image.shape[0]):
+    for j in range(image.shape[1]):
+        scaledImageCanva[i, j*2:(j*2)+2] = image[i,j]
+```
+
+**Nearest-neighbor function** (cells 7-9). Color image, positive integer scales.
+
+```python
+def nearest_neighbor_upscale(image, width_scale, height_scale):
+    scaledImageCanva = np.zeros((image.shape[0]*height_scale,image.shape[1]*width_scale,image.shape[2]),dtype=np.uint8)
+    for i in range(image.shape[0]):
+        for j in range(image.shape[1]):
+            scaledImageCanva[i*height_scale:(i*height_scale)+height_scale, j*width_scale:(j*width_scale)+width_scale] = image[i,j]
+    return scaledImageCanva
+#------------------------------------------------------------------------------------------------------------------------------------#
+width_scale = 3
+height_scale = 3
+scaledImage = nearest_neighbor_upscale(image,width_scale,height_scale)
+```
+
+```python
+scaledImage.shape
+```
+
+```python
+ski.io.imshow(scaledImage)
+```
+
+**Zoom** (cells 10-11)
+
+```python
+cropped_section = image[0:200, 100:300]
+zoomed_image = nearest_neighbor_upscale(cropped_section, 2, 2)
+ski.io.imshow(zoomed_image)
+```
+
+**Shrink by block means** (cells 12-16). Halves a 512×512 color image.
+
+```python
+shrinked = np.zeros((256,256,3),dtype=np.uint8)
+for i in range(shrinked.shape[0]):
+    for j in range(shrinked.shape[1]):
+        for k in range(shrinked.shape[2]):
+            tempArray = image[i*2:(i*2)+2,j*2:(j*2)+2,k]
+            shrinked[i,j,k] = tempArray.mean()
+```
+
+**Bilinear interpolation of a whole image** (cells 19-22). Renamed so it does not overwrite the single-point function of cell 18.
+
+```python
+def bilinear_resize(image, new_width, new_height):
+
+    height, width, channels = image.shape
+
+    resized_image = np.zeros((new_height, new_width, channels), dtype=np.uint8)
+
+    x_scale = width / new_width
+    y_scale = height / new_height
+
+    for i in range(new_height):
+        for j in range(new_width):
+            x = j * x_scale
+            y = i * y_scale
+
+            x1 = int(x)
+            x2 = min(x1 + 1, width - 1)
+            y1 = int(y)
+            y2 = min(y1 + 1, height - 1)
+
+            x_weight = x - x1
+            y_weight = y - y1
+
+            a = image[y1, x1]
+            b = image[y1, x2]
+            c = image[y2, x1]
+            d = image[y2, x2]
+
+            resized_image[i, j] = (
+                a * (1 - x_weight) * (1 - y_weight) +
+                b * x_weight * (1 - y_weight) +
+                c * (1 - x_weight) * y_weight +
+                d * x_weight * y_weight
+            )
+
+    return resized_image
+```
+
+```python
+new_width = 300
+new_height = 200
+
+# Resize the image using bilinear interpolation
+resized_image = bilinear_resize(image, new_width, new_height)
+ski.io.imshow(resized_image)
+```
+
+### 6.3 Histograms (Lab 4)
+
+**Shared plotting helper** (cell 2), with fixed histogram bins so plots can be compared. It expects 0-255 values.
+
+```python
+# Helper function to plot an image and its histogram side-by-side
+def plot_img_and_hist(image, title, bins=256):
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4))
+
+    # Plot Image
+    if len(image.shape) == 2:
+        axes[0].imshow(image, cmap='gray', vmin=0, vmax=255)
+    else:
+        axes[0].imshow(image)
+    axes[0].set_title(title)
+    axes[0].axis('off')
+
+    # Plot Histogram
+    if len(image.shape) == 2:
+        axes[1].hist(image.ravel(), bins=bins, range=(0, 256), color='black', alpha=0.7)
+    else:
+        colors = ['red', 'green', 'blue']
+        for i, c in enumerate(colors):
+            axes[1].hist(image[:, :, i].ravel(), bins=bins, range=(0, 256), color=c, alpha=0.5)
+
+    axes[1].set_title('Histogram')
+    axes[1].set_xlim([0, 256])
+
+    plt.tight_layout()
+    plt.show()
+```
+
+**Contrast stretching** (cells 3-4), with the general formula and a constant-image check.
+
+```python
+def manual_contrast_stretch(img, new_min, new_max):
+    img_min = float(img.min())
+    img_max = float(img.max())
+
+    print(f"Original Min: {img_min}, Original Max: {img_max}")
+
+    # A constant image has no range to stretch
+    if img_max == img_min:
+        return np.full(img.shape, new_min, dtype=np.uint8)
+
+    # Apply the formula (float for division, then cast back to uint8)
+    stretched = (img.astype(float) - img_min) / (img_max - img_min) * (new_max - new_min) + new_min
+    return np.clip(stretched, new_min, new_max).astype(np.uint8)
+```
+
+Library: `exposure.rescale_intensity(img_low_contrast, out_range=(0, 255))`.
+
+**Histogram equalization** (cells 5-6). Gray `uint8` input.
+
+```python
+def manual_histogram_equalization(img):
+    # 1. Calculate the histogram
+    hist, bins = np.histogram(img.flatten(), 256, [0, 256])
+
+    # 2. Calculate the Probability Distribution Function (PDF)
+    pdf = hist / img.size
+
+    # 3. Calculate the Cumulative Distribution Function (CDF)
+    cdf = pdf.cumsum()
+
+    # 4. Multiply cdf by L-1
+    cdf_m = cdf * (len(pdf) - 1)
+
+    # 5. Convert to integers (approximate)
+    map_to_s = cdf_m.astype('uint8')
+
+    # 6. Map the original pixels to their new equalized values
+    img_equalized = map_to_s[img]
+
+    return img_equalized
+```
+
+Library: `exposure.equalize_hist(img)` returns 0-1 floats, so multiply by 255 and cast with `.astype(np.uint8)` before plotting.
+
+**Histogram matching** (cells 7-8). RGB `uint8` source and reference; sizes may differ.
+
+```python
+def calculate_cdf(channel):
+    hist, _ = np.histogram(channel.flatten(), 256, [0, 256])
+    cdf = hist.cumsum()
+    cdf_normalized = cdf / float(cdf.max())
+    return cdf_normalized
+
+def manual_match_histograms(src, ref):
+    matched = np.zeros_like(src)
+
+    # We must match each color channel (R, G, B) independently
+    for c in range(src.shape[2]):
+        src_channel = src[:, :, c]
+        ref_channel = ref[:, :, c]
+
+        # 1. Compute normalized CDFs
+        src_cdf = calculate_cdf(src_channel)
+        ref_cdf = calculate_cdf(ref_channel)
+
+        # 2. Create the mapping lookup table
+        mapping = np.zeros(256, dtype=np.uint8)
+        for src_pixel_val in range(256):
+            closest_match = np.argmin(np.abs(ref_cdf - src_cdf[src_pixel_val]))
+            mapping[src_pixel_val] = closest_match
+
+        # 3. Apply the mapping to the source channel
+        matched[:, :, c] = mapping[src_channel]
+
+    return matched
+```
+
+Library: `exposure.match_histograms(src_img, ref_img, channel_axis=-1)`.
+
+### 6.4 Filtering (Lab 5)
+
+**1D correlation, valid output** (cells 2-12)
+
+```python
+zeroArray_7 = np.zeros(7)
+zeroArray_7[3] = 1
+zeroArray_7
+```
+
+```python
+correlation_filter = np.array([1,2,5,7,8])
+correlation_filterSize = correlation_filter.size
+correlation_filter
+```
+
+```python
+correlation_newMatrixSize_7 = zeroArray_7.size - correlation_filterSize + 1
+correlation_newMatrix_7 = np.zeros(correlation_newMatrixSize_7)
+for i in range(correlation_newMatrixSize_7):
+    correlation_newMatrix_7[i] = np.dot(zeroArray_7[i:i+correlation_filterSize], correlation_filter)
+correlation_newMatrix_7          # [7, 5, 2]: the filter reversed
+```
+
+**Convolution** (cells 13-16): flip the filter, then use the same loop. In 2D, flip with `kernel[::-1, ::-1]`.
+
+```python
+convolution_filter = correlation_filter[::-1]
+```
+
+**1D padding, same-size output** (cells 17-22)
+
+```python
+paddingSize = correlation_filterSize // 2
+zeroArray_5Padding = np.pad(zeroArray_5, paddingSize, mode='constant')
+
+NewMatrix_5 = np.zeros(zeroArray_5.size)
+for i in range(zeroArray_5.size):
+    NewMatrix_5[i] = np.dot(zeroArray_5Padding[i:i+correlation_filterSize], correlation_filter)
+NewMatrix_5
+```
+
+**The 2D filtering loop** (cells 23-27, 30-33). This one loop is the base of every Lab 5 filter. Window `[i:i+k, j:j+k]` of the padded image is centered on pixel `(i, j)`, so the output has the image's shape and the loops start at 0.
+
+```python
+averageFilter = np.ones((5,5))/25
+filterSize = averageFilter.shape[0]
+paddingSize = filterSize // 2
+```
+
+```python
+imagePadding = np.pad(image, paddingSize, mode='constant')
+newImage = np.zeros(image.shape)
+for i in range(image.shape[0]):
+    for j in range(image.shape[1]):
+        newImage[i, j] = np.sum(imagePadding[i:i+filterSize, j:j+filterSize] * averageFilter)
+```
+
+Use `mode='edge'` or `mode='reflect'` instead of `'constant'` to stop the border darkening.
+
+**Median filter** (cells 35-41). Same loop, `np.median` instead of the weighted sum, no crop afterwards.
+
+```python
+saltPepperPadding = np.pad(saltPepperImage, 1, mode='constant')
+newSaltPepperImage = np.zeros(saltPepperImage.shape)
+for i in range(saltPepperImage.shape[0]):
+    for j in range(saltPepperImage.shape[1]):
+        newSaltPepperImage[i, j] = np.median(saltPepperPadding[i:i+3, j:j+3])
+```
+
+```python
+medianSkimage = ski.filters.median(saltPepperImage)
+ski.io.imshow(medianSkimage)
+```
+
+**Laplacian by formula** (cells 43-48). Signed result, borders skipped.
+
+```python
+laplacian_image2d_second = np.zeros_like(matrix3)
+for i in range(1,matrix3.shape[0]-1):
+    for j in range(1,matrix3.shape[1]-1):
+        print(f"index({i}, {j}): {matrix3[i+1,j]} + {matrix3[i-1,j]} + {matrix3[i,j+1]} + {matrix3[i,j-1]} - {4*matrix3[i,j]}")
+        laplacian_image2d_second[i, j] = matrix3[i+1,j] + matrix3[i-1,j] + matrix3[i,j+1] + matrix3[i,j-1] - 4*matrix3[i,j]
+```
+
+`matrix3` must be a signed or float array (build it from Python integers, not `uint8`).
+
+**Laplacian kernel and sharpening** (cells 49-56)
+
+```python
+laplacian_kernel = np.array([[0, 1, 0],
+                             [1, -4, 1],
+                             [0, 1, 0]])
+```
+
+```python
+image_laplacian = convolve(image, laplacian_kernel)
+sharp_image = image - image_laplacian          # subtract: the kernel's center is negative
+plt.imshow(np.clip(sharp_image, 0, 1), cmap='gray', vmin=0, vmax=1)
+```
+
+**Sobel** (cells 57-62)
+
+```python
+Sobel_x = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]])
+Sobel_y = np.array([[1, 2, 1], [0, 0, 0], [-1, -2, -1]])
+```
+
+```python
+G_X_image = np.zeros_like(image)
+G_Y_image = np.zeros_like(image)
+
+for i in range(1, image.shape[0] - 1):
+    for j in range(1, image.shape[1] - 1):
+        G_X_image[i, j] = np.sum(image[i - 1:i + 2, j - 1:j + 2] * Sobel_x)
+        G_Y_image[i, j] = np.sum(image[i - 1:i + 2, j - 1:j + 2] * Sobel_y)
+
+Sobel_image = np.abs(G_X_image) + np.abs(G_Y_image)
+```
+
+```python
+plt.imshow(Sobel_image / Sobel_image.max(), cmap='gray')
+```
+
+**Library comparison.** `convolve(image, kernel)` gives the same interior as the manual loop for a symmetric kernel (average, Laplacian). For Sobel it flips the kernel, so the gradient signs are reversed; compare `np.abs(...)`, or use `scipy.ndimage.correlate`. Its default `mode='reflect'` also fills the border, so compare interiors.
+
+## 7. Templates to fill in
+
+Copy a template, replace each `<...>`, and delete sections you do not need.
+
+### Template A: image task (Lab 2 / Lab 3 style)
+
+For pixel edits, drawing, cropping, channel work, resizing, and similar tasks.
+
+````text
+[markdown]
+# <Task title>
+
+[markdown]
+*This task will focus on <one-sentence goal>.*
+
+[code]
+import numpy as np
+import skimage as ski
+
+[markdown]
+## Part 1
+
+[markdown]
+### Read image
+
+[code]
+image = ski.data.astronaut()
+ski.io.imshow(image)
+
+[code]
+image.shape
+
+[markdown]
+### <Operation 1>
+
+[markdown]
+To <do X>, we <short explanation>.
+
+[code]
+newImage = image.copy()
+# <what this line does>
+newImage[<rows>, <cols>, <channel>] = <value>
+
+[code]
+ski.io.imshow(newImage)
+
+[markdown]
+<1–2 sentences: why it works / what to watch out for.>
+
+[markdown]
+### <Operation 2 as a function>
+
+[code]
+def my_operation(image, param_a, param_b):
+    canvas = np.zeros((<new_h>, <new_w>, image.shape[2]), dtype=np.uint8)
+    for i in range(<rows>):
+        for j in range(<cols>):
+            canvas[i, j] = <value computed from image>
+    return canvas
+#------------------------------------------------------------------------------------------------------------------------------------#
+param_a = 2
+param_b = 2
+result = my_operation(image, param_a, param_b)
+
+[code]
+result.shape
+
+[code]
+ski.io.imshow(result)
+
+[markdown]
+## Part 2
+...
+````
+
+### Template B: algorithm with library comparison (Lab 4 style)
+
+For histogram tasks or any "implement it manually, then compare with the library" task.
+
+````text
+[markdown]
+# Lab: <Title>
+
+<1 short paragraph: what we will do and why it matters.>
+
+We will cover:
+1. **<Algorithm 1>**
+2. **<Algorithm 2>**
+
+Let's start by importing our libraries and defining a helper function to visualize our results.
+
+[code]
+import numpy as np
+import matplotlib.pyplot as plt
+from skimage import exposure, data, io
+
+# Helper function to plot an image and its histogram side-by-side
+def plot_img_and_hist(image, title, bins=256):
+    ...   # copy from section 6.3
+
+[markdown]
+---
+## 1. <Algorithm 1>
+
+**Concept:** <what it does, when to use it>
+
+**The Math:**
+$$<formula>$$
+
+Where <explain the symbols>.
+
+[code]
+# ==========================================
+# 1. SETUP: <describe the input>
+# ==========================================
+img_input = data.camera()
+plot_img_and_hist(img_input, "Original Image")
+
+# ==========================================
+# 2. MANUAL IMPLEMENTATION
+# ==========================================
+def manual_<algorithm>(img):
+    # 1. <first step>
+    ...
+    # 2. <second step>
+    ...
+    return result
+
+img_manual = manual_<algorithm>(img_input)
+plot_img_and_hist(img_manual, "Manual <Algorithm>")
+print(f"Min: {img_manual.min()}, Max: {img_manual.max()}")
+
+# ==========================================
+# 3. SKIMAGE IMPLEMENTATION
+# ==========================================
+img_skimage = exposure.<function>(img_input)
+plot_img_and_hist(img_skimage, "Skimage <Algorithm>")
+
+[markdown]
+---
+## 2. <Algorithm 2>
+...
+````
+
+For a smaller-cell style, split the code cell at the three banners. The teaching order stays the same.
+
+### Template C: filter task (Lab 5 style)
+
+For blurring, noise removal, sharpening, edge detection, or any task with a kernel.
+
+````text
+[code]
+import numpy as np
+import skimage as ski
+import matplotlib.pyplot as plt
+from scipy.ndimage import convolve
+
+[markdown]
+# <Filter name>
+
+[markdown]
+## Small example
+
+[code]
+matrix = np.array([[50, 50, 50, 50],
+                   [50, 50, 50, 50],
+                   [100, 100, 100, 100],
+                   [100, 100, 100, 100]])
+
+[code]
+kernel = np.array([[...], [...], [...]])
+filterSize = kernel.shape[0]
+paddingSize = filterSize // 2
+kernel
+
+[code]
+matrixPadding = np.pad(matrix, paddingSize, mode='constant')
+newMatrix = np.zeros(matrix.shape)
+for i in range(matrix.shape[0]):
+    for j in range(matrix.shape[1]):
+        newMatrix[i, j] = np.sum(matrixPadding[i:i+filterSize, j:j+filterSize] * kernel)
+newMatrix
+
+[markdown]
+<1–2 sentences: what the numbers show, e.g. zero in flat regions, large at the edge.>
+
+[markdown]
+## On an image
+
+[code]
+image = ski.io.imread(r"<image url>", as_gray=True)
+ski.io.imshow(image)
+
+[code]
+image.shape
+
+[code]
+imagePadding = np.pad(image, paddingSize, mode='constant')
+newImage = np.zeros(image.shape)
+for i in range(image.shape[0]):
+    for j in range(image.shape[1]):
+        newImage[i, j] = np.sum(imagePadding[i:i+filterSize, j:j+filterSize] * kernel)
+
+[code]
+fig, axes = plt.subplots(1, 2, figsize=(12, 6))
+... # copy the before/after cell from section 5.5
+
+[markdown]
+# Library
+
+[code]
+libraryImage = convolve(image, kernel)
+plt.imshow(libraryImage, cmap='gray')
+````
+
+For a median task, replace `np.sum(window * kernel)` with `np.median(window)` and compare with `ski.filters.median`. For a non-symmetric kernel such as Sobel, compare absolute values (section 6.4).
+
+## 8. Mistakes in the labs: copy the style, not these
+
+Cell numbers count every cell, markdown included, starting at 1.
+
+| Location | What to do instead |
+| --- | --- |
+| Lab 1, cells 3-8 | The value/reference explanation is simplified. Assignment binds a name to an object; rebinding an integer is not the same as mutating a shared list. |
+| Lab 1, cells 59-61 | `listArray = [...]` is a Python list. Use `np.array(...)` for a NumPy array. |
+| Lab 1, cells 63-64 | The heading says Int but the code uses `np.float16`. Keep headings and dtypes consistent. |
+| Lab 2, cell 11 | `image.dtype` is a property, not `image.dtype()`. |
+| Lab 2, cells 18, 20, 62 | `uint8 + 50` wraps. Convert to a wider type, add, clip, convert back (section 6.1). |
+| Lab 2, cell 31 | `widht` → `width`. The comment says square but the shape is a rectangle. |
+| Lab 2, cell 58 | `cv2.imshow("img.png")` fails in Colab. Read with `cv2.imread`, then `cv2_imshow(img)`. |
+| Lab 2, OpenCV section | OpenCV is BGR: channel 0 is blue. |
+| Lab 3, cell 9 | Displays the old `scaledImageCanva`; display `scaledImage`, the function result. |
+| Lab 3, cells 18-19 | Two functions named `bilinear_interpolation`; the second replaces the first. Use different names. |
+| Lab 3, cell 11 | `croped_section` → `cropped_section`. |
+| Labs 2, 3, 5 | `ski.io.imshow` is deprecated. If it fails, use `plt.imshow` in the same place. |
+| Lab 4, cell 2 | The helper assumes 0-255 values; add `range=(0, 256)` to the histogram calls for comparable bins. |
+| Lab 4, cell 4 | Multiply by `new_max - new_min`, not `new_max`, and handle constant images before dividing. |
+| Lab 4, cells 6, 8 | Lookup tables need integer 0-255 values. Equalization is for gray, matching for RGB. |
+| Lab 5, cells 5, 16 | `correlation_filterSize = 5` is hard-coded and reused for convolution. Use `kernel.size` / `kernel.shape[0]`. |
+| Lab 5, cells 3-27 | The demo arrays are `uint8`. With real values, `np.dot` results, element-wise products, and values stored back into a `uint8` array wrap past 255. Use float. |
+| Lab 5, cell 26 | `np.random.randint` without `np.random.seed(...)` gives a new filter every run. |
+| Lab 5, cells 32-33 | Average filter: output has the padded shape and loops start at 1, giving black borders. Use `np.zeros(image.shape)` and start at 0. |
+| Lab 5, cells 37-38 | Median: the `[1:-1, 1:-1]` crop shifts the result one pixel. Allocate `image.shape` and do not crop. |
+| Lab 5, cells 43-45 | Repeated "Laplacian second" heading and "Laplacain" typo. |
+| Lab 5, cells 51, 62 | `convolve` reflects the border and flips the kernel; borders and Sobel signs differ from the manual loop. |
+| Lab 5, cells 55-56 | `image - image_laplacian` leaves 0-1. Clip before displaying. |
+| Lab 5, cells 59-60, 62 | Start Sobel outputs from `np.zeros_like`, not `image.copy()`. `Soble` → `Sobel`. `(x*100).astype(np.uint8)` wraps; normalize instead. |
+
+## 9. Steps for every new task
+
+1. **Read the task.** List the images, operations, and outputs it asks for, and whether the algorithm must be written by hand.
+2. **Pick the closest lab** (section 3.4) and open its layout (section 3.3) and template (section 7).
+3. **Make the opening cells:** title, optional goal line, imports.
+4. **Load and inspect the input.** Display it; check `shape`, `dtype`, and the value range.
+5. **New operation? Start small.** Show it on a tiny array first if a reader could not check it on a full image.
+6. **Do one operation at a time.** Copy the algorithm from section 6 and adapt it; slices and arithmetic for simple edits, a canvas and loops for algorithms.
+7. **Show each result** and add a one- or two-sentence explanation where a step is not obvious.
+8. **Turn repeated code into a function** with the separator line and a clear call (Lab 3), or `manual_<name>` with numbered step comments (Lab 4).
+9. **Compare with the library** when the task asks for it (`exposure`, `ski.filters`, `convolve`).
+10. **Restart the kernel, run all cells, save the notebook with its outputs.** Use the file name and folder the assignment requires; mini projects go in their own folder under `miniprojects/`.
+
+## 10. Final checklist
+
+- [ ] The notebook does what the assignment asks.
+- [ ] Its layout matches the closest lab (section 3.3).
+- [ ] Title cell, optional goal line, imports before first use with the course aliases.
+- [ ] Headings in their own cells, short, spelled correctly, with a space after `#`.
+- [ ] One idea per cell; every operation followed by a visible result.
+- [ ] Short explanations after tricky steps; "To ..." lead-ins where they fit.
+- [ ] Names follow the copied lab's style; no typos copied from the labs.
+- [ ] `.copy()` wherever the original must stay unchanged.
+- [ ] Shapes, rows/columns, channels, dtypes, and value ranges handled; no `uint8` wrapping.
+- [ ] Manual implementation before the library version, when the task is about the algorithm.
+- [ ] Histogram tasks: shared plot helper, fixed 0-256 bins, labeled manual and library results.
+- [ ] Filter tasks: small numeric example, float output with the image's shape, border policy stated, result clipped or normalized before display.
+- [ ] A fresh top-to-bottom run succeeds, and the outputs are saved.
 
 ### Instruction to reuse for future tasks
 
-> Follow tutorial_1.0 in tutorial.md. Use Lab_1.ipynb, Lab2_CV.ipynb, Lab_3_CV.ipynb, and lab4_CV.ipynb as the style references. Match the closest lab's cell structure, explanations, naming, NumPy operations, and visible intermediate results. Use loops and output canvases for resizing algorithms; use explicit histogram, CDF, and lookup-table steps for histogram algorithms. For Lab 4-style tasks, use a shared image-and-histogram plotting helper and manual/library comparisons. Follow the assignment requirements, correct errors in the reference examples, and make sure the notebook runs from top to bottom.
+> Follow tutorial_2.0 in tutorial.md. Use Lab_1.ipynb, Lab2_CV.ipynb, Lab_3_CV.ipynb, lab4_CV.ipynb, and Lab_5.ipynb as the style references. Pick the closest lab from section 3.4, copy its cell-by-cell layout from section 3.3 and its template from section 7, and write the code in the labs' style (section 5) using the corrected algorithms in section 6. Keep one idea per cell, show every result, explain tricky steps briefly, implement the algorithm by hand before any library comparison, avoid the mistakes listed in section 8, and make sure the notebook runs from top to bottom.

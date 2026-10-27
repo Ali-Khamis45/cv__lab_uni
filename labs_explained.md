@@ -1,6 +1,6 @@
-# Computer Vision Labs 1-4: Complete Study Guide
+# Computer Vision Labs 1-5: Complete Study Guide
 
-This guide explains the concepts, code, calculations, and results in all four course notebooks. Read it alongside the notebooks: [Lab 1](Lab_1.ipynb), [Lab 2](Lab2_CV.ipynb), [Lab 3](Lab_3_CV.ipynb), and [Lab 4](lab4_CV.ipynb).
+This guide explains the concepts, code, calculations, and results in all five course notebooks. Read it alongside the notebooks: [Lab 1](Lab_1.ipynb), [Lab 2](Lab2_CV.ipynb), [Lab 3](Lab_3_CV.ipynb), [Lab 4](lab4_CV.ipynb), and [Lab 5](Lab_5.ipynb).
 
 [tutorial.md](tutorial.md) explains how to write future tasks in the labs' style. This document explains what the labs teach and why their code works. Examples below follow the notebooks, with corrections explicitly identified. Cell references count both markdown and code cells, starting at 1.
 
@@ -11,9 +11,10 @@ This guide explains the concepts, code, calculations, and results in all four co
 - [Lab 2: Images as NumPy arrays](#lab-2-images-as-numpy-arrays)
 - [Lab 3: Resizing and interpolation](#lab-3-resizing-and-interpolation)
 - [Lab 4: Histograms and intensity transformations](#lab-4-histograms-and-intensity-transformations)
+- [Lab 5: Spatial filtering, correlation, and edges](#lab-5-spatial-filtering-correlation-and-edges)
 - [Connections and revision questions](#connections-and-revision-questions)
 - [Notebook coverage map](#notebook-coverage-map)
-- [Cell structure to copy for new tasks](#cell-structure-to-copy-for-new-tasks)
+- [Cell structure to copy for new tasks](#cell-structure-to-copy-for-new-tasks) (moved to tutorial.md)
 
 ## Before starting: notebooks, arrays, and images
 
@@ -28,7 +29,8 @@ The labs use these libraries:
 | NumPy, imported as `np` | Arrays, indexing, arithmetic, random numbers, histograms |
 | scikit-image, imported as `ski` or via direct imports | Example images, reading/displaying images, reference processing functions |
 | OpenCV, imported as `cv2` | Another image-processing library, used for reading and displaying in Lab 2 |
-| Matplotlib, imported as `plt` | Image and histogram plots in Lab 4 |
+| Matplotlib, imported as `plt` | Image and histogram plots in Lab 4; side-by-side comparisons in Lab 5 |
+| SciPy, via `from scipy.ndimage import convolve` | Library filtering, compared with the manual loops in Lab 5 |
 
 An image is represented by a grid of pixel values:
 
@@ -957,19 +959,457 @@ Exact pixel equality is not the requirement: the manual method chooses a nearest
 
 All three normally preserve image dimensions. They change values, whereas the geometric operations in Lab 3 change dimensions or the selected region.
 
+## Lab 5: Spatial filtering, correlation, and edges
+
+Lab 4 changed each pixel using only that pixel's own value. Lab 5 changes each pixel using its **neighborhood**: a small window of surrounding values. This is called spatial filtering. The notebook first builds the idea on tiny 1D and 2D arrays where every output can be checked by hand, then applies the same loop to real images for blurring, noise removal, sharpening, and edge detection.
+
+### 5.1 What a filter (kernel) does
+
+A filter, also called a kernel or mask, is a small array of weights. To filter an image:
+
+1. Place the filter over a window of the input.
+2. Multiply each input value by the weight on top of it.
+3. Add the products. The sum is one output value.
+4. Slide the window one position and repeat.
+
+```text
+input window   [ 0  0  1  0  0 ]
+filter         [ 1  2  5  7  8 ]
+products       [ 0  0  5  0  0 ]   ->  sum = 5
+```
+
+The weights decide what the filter does. Equal positive weights average (blur). Weights that subtract neighbors from each other respond to change (edges). The median filter is the exception in this lab: it sorts the window instead of computing a weighted sum, so it has no weights.
+
+Lab 5's imports add one new library:
+
+```python
+import numpy as np
+import skimage as ski
+import matplotlib.pyplot as plt
+from scipy.ndimage import convolve
+```
+
+`scipy.ndimage.convolve` is the library version of the filtering loops that the notebook writes by hand. SciPy must be installed alongside NumPy and scikit-image.
+
+### 5.2 1D correlation without padding
+
+The notebook starts with an **impulse**: an array of zeros with a single 1.
+
+```python
+zeroArray_5 = np.zeros(5, dtype=np.uint8)
+zeroArray_5[2] = 1                      # [0, 0, 1, 0, 0]
+
+correlation_filterSize = 5
+correlation_filter = np.array([1,2,5,7,8], dtype=np.uint8)
+```
+
+If the filter must lie completely inside the input, the number of positions it can take is:
+
+```text
+output size = input size - filter size + 1
+```
+
+For a 5-element input and 5-element filter there is exactly `5 - 5 + 1 = 1` position. This is called a **valid** output: no position uses values from outside the input.
+
+```python
+correlation_newMatrixSize = zeroArray_5.size - correlation_filter.size + 1
+correlation_newMatrix = np.zeros(correlation_newMatrixSize, dtype=np.uint8)
+
+for i in range(correlation_newMatrixSize):
+    correlation_newMatrix[i] = np.dot(zeroArray_5[i:i+correlation_filterSize], correlation_filter)
+```
+
+`zeroArray_5[i:i+5]` is the window starting at position `i`. `np.dot` multiplies matching elements and adds them, which is exactly steps 2 and 3 above. The only nonzero product is `1 × 5`, so the result is `[5]`: the filter's center weight.
+
+### 5.3 A larger input: correlation reverses an impulse
+
+With a 7-element impulse, `7 - 5 + 1 = 3` windows fit:
+
+```python
+zeroArray_7 = np.zeros(7, dtype=np.uint8)
+zeroArray_7[3] = 1                      # [0, 0, 0, 1, 0, 0, 0]
+```
+
+| `i` | Window `zeroArray_7[i:i+5]` | Weight under the 1 | Output |
+| --- | --- | --- | --- |
+| 0 | `[0, 0, 0, 1, 0]` | `correlation_filter[3] = 7` | 7 |
+| 1 | `[0, 0, 1, 0, 0]` | `correlation_filter[2] = 5` | 5 |
+| 2 | `[0, 1, 0, 0, 0]` | `correlation_filter[1] = 2` | 2 |
+
+The output `[7, 5, 2]` is the middle of the filter **in reverse order**. As the window slides right, the single 1 moves left inside it and meets earlier and earlier weights. This is the defining property of correlation: an impulse produces a flipped copy of the filter.
+
+### 5.4 Convolution: flip the filter, then correlate
+
+Convolution is correlation with the filter reversed first:
+
+```python
+convolution_filter = correlation_filter[::-1]     # [8, 7, 5, 2, 1]
+
+for i in range(convolution_newMatrixSize_7):
+    convolution_newMatrix_7[i] = np.dot(zeroArray_7[i:i+correlation_filterSize], convolution_filter)
+```
+
+`[::-1]` is a slice with step −1; it reads the array backward. The result is `[2, 5, 7]`: the middle of the original filter in its **original** order. Flipping twice cancels out, so convolving with an impulse reproduces the filter itself.
+
+In formula form, for a filter `w` whose positions are counted from its center (`s = -a ... a`):
+
+```text
+correlation:  g(x) = Σ w(s) · f(x + s)
+convolution:  g(x) = Σ w(s) · f(x - s)
+```
+
+Two consequences matter later in the lab:
+
+- For a **symmetric** filter, such as the average filter and the Laplacian kernel, correlation and convolution give identical results.
+- For a **non-symmetric** filter, such as Sobel, they differ. Library `convolve` functions flip the kernel; the notebook's manual loops do not.
+
+The notebook reuses `correlation_filterSize` as the window length here. That works only because both filters have five elements; `convolution_filter.size` states the intent directly.
+
+### 5.5 Padding in 1D: keeping the output size
+
+A valid output is shorter than the input. To keep the same size, add extra values around the input before filtering. For an odd filter size `K`, padding `K // 2` values on each side gives an output the same size as the input:
+
+```python
+correlation_newMatrix_paddingSize = int(correlation_filterSize/2)       # 2
+correlation_newMatrix_padding = np.pad(zeroArray_5, correlation_newMatrix_paddingSize, mode='constant')
+# [0, 0, 0, 0, 1, 0, 0, 0, 0]
+```
+
+`np.pad(array, 2, mode='constant')` adds two zeros to each end, giving 9 elements. The general size rule becomes:
+
+```text
+output size = input size + 2 × padding - filter size + 1
+            = 5 + 4 - 5 + 1 = 5
+```
+
+The loop now runs over all five original positions:
+
+```python
+NewMatrix_5 = np.zeros(zeroArray_5.size, dtype=np.uint8)
+for i in range(zeroArray_5.size):
+  NewMatrix_5[i] = np.dot(correlation_newMatrix_padding[i:i+correlation_filterSize], correlation_filter)
+# [8, 7, 5, 2, 1]
+```
+
+The output is the whole filter reversed, as section 5.3 predicts. Window `i` of the padded array is centered on original element `i`, so output position `i` belongs to input position `i`. This alignment is what the image filters below rely on.
+
+`int(5/2)` and `5 // 2` both give 2. Zero padding is the simplest choice, but it acts like a black frame around the input. Other modes copy real values outward instead: `mode='edge'` repeats the border value and `mode='reflect'` mirrors the input.
+
+### 5.6 2D correlation with padding
+
+The same idea in two dimensions uses a 3×3 impulse, a 5×5 filter, and two rows and columns of zero padding:
+
+```python
+correlation_2dMatrixSize_3 = (3,3)
+correlation_2dMatrix_3 = np.zeros(correlation_2dMatrixSize_3, dtype=np.uint8)
+correlation_2dMatrix_3[1,1] = 1
+correlation_2dPadding_3 = np.pad(correlation_2dMatrix_3, 2, mode='constant')   # 7×7
+correlation_2dFilter_5 = np.random.randint(0, 10, (5,5), dtype=np.uint8)
+
+correlation_2dNewMatrix_3 = np.zeros(correlation_2dMatrixSize_3, dtype=np.uint8)
+for i in range(correlation_2dMatrixSize_3[0]):
+    for j in range(correlation_2dMatrixSize_3[1]):
+        correlation_2dNewMatrix_3[i,j] = np.sum(correlation_2dPadding_3[i:i+correlation_filterSize, j:j+correlation_filterSize] * correlation_2dFilter_5)
+```
+
+In 2D, `np.dot` is replaced by element-wise `*` followed by `np.sum`. `i` selects rows and `j` selects columns, as in Labs 2 and 3.
+
+With the saved random filter
+
+```text
+[[7, 3, 7, 2, 1],
+ [4, 5, 4, 8, 3],
+ [8, 6, 1, 9, 6],
+ [0, 3, 4, 5, 9],
+ [1, 9, 0, 2, 8]]
+```
+
+the output is
+
+```text
+[[5, 4, 3],
+ [9, 1, 6],
+ [8, 4, 5]]
+```
+
+This is the filter's center 3×3 block (`[[5,4,8],[6,1,9],[3,4,5]]`) rotated by 180°. In 2D, "reversing" means flipping both up–down and left–right, so `w[::-1, ::-1]` is the 2D version of `w[::-1]`.
+
+Two cautions for this cell:
+
+- `np.random.randint` gives a different filter on every run because no random seed is set. A rerun will not reproduce the saved numbers; call `np.random.seed(0)` first, or write the filter out as a literal, if the output must be repeatable.
+- Every array here is `uint8`. With an impulse input, the sums never exceed 9. With a real input, values wrap past 255 (as in Lab 2's brightness example). This happens in the `uint8` element-wise products and in `np.dot`, and again when a result is stored into the `uint8` output array. (`np.sum` itself widens `uint8` to a larger integer type.) Use float arrays for filter inputs and outputs.
+
+### 5.7 Average (box) filter on an image
+
+The notebook loads a gray image with `as_gray=True`, which gives `float64` values from 0.0 to 1.0. A 5×5 average filter has 25 equal weights that sum to 1:
+
+```python
+averageFilter = np.ones((5,5))/25       # every weight is 0.04
+```
+
+Each output pixel becomes the mean of the 25 pixels around it. Fine detail and noise, which change from pixel to pixel, are averaged away, so the image is blurred. Because the weights sum to 1, a region of constant brightness keeps the same value: the overall brightness is preserved.
+
+The notebook pads by 2 (`5 // 2`) and loops:
+
+```python
+imageCopyPadding = image.copy()
+imageCopyPadding = np.pad(image, 2, mode='constant')
+
+newImage = np.zeros(imageCopyPadding.shape)
+for i in range(1, image.shape[0]):
+    for j in range(1, image.shape[1]):
+        newImage[i][j] = np.sum(imageCopyPadding[i:i+5, j:j+5]*averageFilter)
+```
+
+The window `imageCopyPadding[i:i+5, j:j+5]` is centered on original pixel `(i, j)`, exactly as in section 5.5. The display cell uses `plt.subplots(1, 2, figsize=(12, 6))` to show the original and filtered images side by side, like Lab 4's helper.
+
+**Corrections:**
+
+- `range(1, ...)` skips row 0 and column 0, which remain black. Start both loops at 0.
+- `newImage` has the padded shape, four rows and columns larger than the image. The extra bottom and right strip is never filled and appears as a black border. Allocate the output with the original image's shape.
+- The first `image.copy()` is immediately replaced; `np.pad` already returns a new array.
+- `newImage[i][j]` works, but `newImage[i, j]` is the usual NumPy form used elsewhere in the labs.
+
+Corrected version:
+
+```python
+imagePadding = np.pad(image, 2, mode='constant')
+newImage = np.zeros(image.shape)
+for i in range(image.shape[0]):
+    for j in range(image.shape[1]):
+        newImage[i, j] = np.sum(imagePadding[i:i+5, j:j+5] * averageFilter)
+```
+
+Zero padding still darkens a thin band around the edge, because some of the 25 values averaged there are padded zeros. `mode='edge'` or `mode='reflect'` avoids this.
+
+### 5.8 Median filter for salt-and-pepper noise
+
+Salt-and-pepper noise scatters isolated pixels that are fully white (salt) or fully black (pepper). An average filter spreads each of these extreme values into its neighbors, leaving gray smudges. The **median** filter instead sorts the window's values and takes the middle one. One extreme pixel in a 3×3 window becomes the first or last value after sorting, so it is never chosen while most of the window is ordinary image.
+
+```text
+window values:  12 14 13 15 255 14 13 12 14
+sorted:         12 12 13 13 14 14 14 15 255
+median (5th):   14            mean would be ≈ 40
+```
+
+The notebook pads by 1 for a 3×3 window and applies `np.median` to each window:
+
+```python
+saltPepperImageCopyPadding = np.pad(saltPepperImage, 1, mode='constant')
+
+newSaltPepperImage = np.zeros(saltPepperImageCopyPadding.shape)
+for i in range(saltPepperImage.shape[0]):
+    for j in range(saltPepperImage.shape[1]):
+        newSaltPepperImage[i][j] = np.median(saltPepperImageCopyPadding[i:i+3, j:j+3])
+newSaltPepperImage = newSaltPepperImage[1:-1, 1:-1]
+```
+
+**Correction:** the final crop shifts the result by one pixel. The window at `[i:i+3, j:j+3]` is centered on original pixel `(i, j)`, so the correct results are already at rows `0 … H-1` and columns `0 … W-1`. Cropping `[1:-1, 1:-1]` drops the first row and column and keeps one unfilled row and column of zeros at the bottom and right. As in section 5.7, allocate the output with the image's shape and do not crop:
+
+```python
+saltPepperPadding = np.pad(saltPepperImage, 1, mode='constant')
+newSaltPepperImage = np.zeros(saltPepperImage.shape)
+for i in range(saltPepperImage.shape[0]):
+    for j in range(saltPepperImage.shape[1]):
+        newSaltPepperImage[i, j] = np.median(saltPepperPadding[i:i+3, j:j+3])
+```
+
+The median is a **non-linear** filter. It cannot be written as a weighted sum, so it cannot be performed with `convolve`. It removes isolated noise while keeping edges sharper than averaging, because the output is always one of the window's real values.
+
+### 5.9 The library median
+
+```python
+n = ski.filters.median(saltPepperImage)
+```
+
+With no `footprint` argument, scikit-image uses a 3×3 square window for a 2D image, the same window as the manual loop. Away from the borders, the corrected manual result and the library result agree. They can differ at the border because the library repeats edge pixels instead of padding with zeros. `n` is a short name for a result that is displayed once; a descriptive name such as `medianSkimage` is clearer in new work.
+
+### 5.10 The Laplacian: a second derivative by hand
+
+Edges are places where intensity changes quickly. A first derivative measures the change; a **second derivative** measures how the change itself changes. For an image, the Laplacian adds the second derivative across rows and the second derivative across columns. For pixel `(i, j)` this becomes the four-neighbor formula:
+
+```text
+∇²f(i, j) = f(i+1, j) + f(i-1, j) + f(i, j+1) + f(i, j-1) - 4·f(i, j)
+```
+
+It compares a pixel with the average of its four neighbors. In a flat region the neighbors equal the center, so the result is 0.
+
+The notebook uses a 6×6 test image with a horizontal step edge, three rows of 50 above three rows of 100:
+
+```python
+matrix3 = np.array([[50, 50, 50, 50, 50, 50],
+                   [50, 50, 50, 50, 50, 50],
+                   [50, 50, 50, 50, 50, 50],
+                   [100, 100, 100, 100, 100, 100],
+                   [100, 100, 100, 100, 100, 100],
+                   [100, 100, 100, 100, 100, 100]])
+```
+
+The loop applies the formula to every pixel except the border, which has no complete set of four neighbors, and prints each calculation:
+
+```python
+laplacian_image2d_second = np.zeros_like(matrix3)
+for i in range(1,matrix3.shape[0]-1):
+    for j in range(1,matrix3.shape[1]-1):
+        laplacian_image2d_second[i, j] = matrix3[i+1,j] + matrix3[i-1,j] + matrix3[i,j+1] + matrix3[i,j-1] - 4*matrix3[i,j]
+```
+
+| Row | Below + above + right + left | − 4 × center | Result |
+| --- | --- | --- | --- |
+| 1 (inside the 50 region) | 50 + 50 + 50 + 50 | − 200 | 0 |
+| 2 (last 50 row) | 100 + 50 + 50 + 50 | − 200 | **+50** |
+| 3 (first 100 row) | 100 + 50 + 100 + 100 | − 400 | **−50** |
+| 4 (inside the 100 region) | 100 + 100 + 100 + 100 | − 400 | 0 |
+
+The edge produces a positive value on its dark side and a negative value on its bright side. The edge lies where the result changes sign, at the **zero crossing** between rows 2 and 3. Flat regions give 0.
+
+`np.zeros_like(matrix3)` creates an integer array, because `matrix3` was built from Python integers. This is important: the Laplacian produces negative values, so an unsigned `uint8` output would wrap −50 to 206.
+
+### 5.11 The Laplacian as a kernel, manual and library
+
+The same formula is a 3×3 kernel: weight 1 on the four neighbors, −4 on the center, 0 on the diagonals.
+
+```python
+laplacian_kernel = np.array([[0, 1, 0],
+                             [1, -4, 1],
+                             [0, 1, 0]])
+
+laplacian_image_filter = np.zeros_like(matrix3)
+for i in range(matrix3.shape[0]-2):
+    for j in range(matrix3.shape[1]-2):
+        laplacian_image_filter[i+1, j+1] = np.sum(laplacian_kernel * matrix3[i:i+3,j:j+3])
+```
+
+This is the section 5.6 loop without padding: window `[i:i+3, j:j+3]` is centered on `(i+1, j+1)`, so the result is written there. The output matches section 5.10 exactly, showing that the hand-written formula and the kernel are the same operation.
+
+The library version gives a slightly different array:
+
+```python
+laplacian_image_filter = convolve(matrix3, laplacian_kernel)
+```
+
+```text
+manual                              scipy convolve
+[[  0,  0,  0,  0,  0,  0],         [[  0,  0,  0,  0,  0,  0],
+ [  0,  0,  0,  0,  0,  0],          [  0,  0,  0,  0,  0,  0],
+ [  0, 50, 50, 50, 50,  0],          [ 50, 50, 50, 50, 50, 50],
+ [  0,-50,-50,-50,-50,  0],          [-50,-50,-50,-50,-50,-50],
+ [  0,  0,  0,  0,  0,  0],          [  0,  0,  0,  0,  0,  0],
+ [  0,  0,  0,  0,  0,  0]]          [  0,  0,  0,  0,  0,  0]]
+```
+
+The interior is identical. The difference is only the **border policy**: the manual loop leaves border pixels at 0, while `convolve` uses `mode='reflect'` by default and so calculates values at the border too. Since the Laplacian kernel is symmetric, flipping it for convolution changes nothing (section 5.4).
+
+### 5.12 Sharpening with the Laplacian
+
+On the image, the notebook computes the Laplacian and subtracts it:
+
+```python
+image_laplacian = convolve(image, laplacian_kernel)
+sharp_image = image - image_laplacian
+```
+
+Using the step-edge numbers from section 5.10:
+
+| Pixel | Original | Laplacian | Original − Laplacian |
+| --- | --- | --- | --- |
+| Last dark row | 50 | +50 | 0 (darker) |
+| First bright row | 100 | −50 | 150 (brighter) |
+| Flat region | 50 or 100 | 0 | unchanged |
+
+The dark side becomes darker and the bright side brighter, so the edge contrast increases and the image looks sharper. Flat regions are unchanged.
+
+The sign depends on the kernel. This kernel has a **negative** center, so it is subtracted. A kernel with a positive center (`[[0,-1,0],[-1,4,-1],[0,-1,0]]`) produces the opposite signs and is added instead. Using the wrong sign blurs the edges instead.
+
+The result can fall below 0.0 or rise above 1.0. `plt.imshow` then rescales the display to the result's own minimum and maximum, which can make the whole picture look flatter. `np.clip(sharp_image, 0, 1)` and `vmin=0, vmax=1` keep the display on the same scale as the original. The notebook reloads `image` before this section and again before Sobel; the reloads are harmless because `image` was not modified.
+
+### 5.13 Sobel edge detection
+
+The Sobel filters estimate the first derivative in each direction, while smoothing slightly across the other direction:
+
+```python
+Sobel_x = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]])     # right column − left column
+Sobel_y = np.array([[1, 2, 1], [0, 0, 0], [-1, -2, -1]])     # top row − bottom row
+```
+
+`Sobel_x` responds to change from left to right, which means **vertical** edges. `Sobel_y` responds to change from top to bottom, which means **horizontal** edges. The center row or column is weighted 2, so the pixels nearest the center count most.
+
+On `matrix3` (section 5.10), every column is the same, so `G_x = 0`. At row 2, column 2, the window is rows 1–3:
+
+```text
+top row    50  50  50   × [ 1  2  1]  = 200
+bottom row 100 100 100  × [-1 -2 -1] = -400
+G_y = 200 - 400 = -200
+```
+
+The magnitude 200 marks the edge. Unlike the Laplacian, which produces a sign change, Sobel produces a strong single response on both rows next to the edge, so its edges look thicker.
+
+The notebook computes both gradients in one loop and combines them:
+
+```python
+G_X_image = image.copy()
+G_Y_image = image.copy()
+
+for i in range(1, image.shape[0] - 1):
+    for j in range(1, image.shape[1] - 1):
+        G_X_image[i, j] = np.sum(image[i - 1:i + 2, j - 1:j + 2] * Sobel_x)
+        G_Y_image[i, j] = np.sum(image[i - 1:i + 2, j - 1:j + 2] * Sobel_y)
+
+Soble_image = np.abs(G_X_image) + np.abs(G_Y_image)
+```
+
+Here the window is written around the center directly, `[i-1:i+2, j-1:j+2]`, so no padding is used and the loops skip the outer rows and columns. The edge strength is approximated by `|G_x| + |G_y|`; the exact gradient magnitude is `sqrt(G_x² + G_y²)`. Both are large at edges and zero in flat regions.
+
+**Corrections:**
+
+- `image.copy()` leaves the original intensities in the border pixels, which the loop never overwrites. The final image then shows `2 × image` at its border instead of no edge. Use `np.zeros_like(image)` for gradient outputs.
+- `Soble_image` should be spelled `Sobel_image`.
+- The display `(Soble_image*100).astype(np.uint8)` scales by 100, but for a 0–1 image a single gradient can reach 4 and `|G_x| + |G_y|` can reach 6 (600 after scaling), while anything above 2.55 is already past 255. Converting floats above 255 to `uint8` does not saturate: the values wrap or become undefined, so strong edges can appear dark. Clip, or scale by the actual maximum:
+
+```python
+Sobel_image = np.abs(G_X_image) + np.abs(G_Y_image)
+Sobel_display = Sobel_image / Sobel_image.max()        # 0.0 to 1.0
+plt.imshow(Sobel_display, cmap='gray')
+```
+
+### 5.14 The library Sobel
+
+```python
+G_x = convolve(image, Sobel_x)
+G_y = convolve(image, Sobel_y)
+sobel = np.abs(G_x) + np.abs(G_y)
+```
+
+`convolve` flips each kernel before applying it (section 5.4). Flipping `Sobel_x` produces `-Sobel_x`, so the library gradients have the **opposite sign** to the manual ones. The absolute values remove that difference, and the interior magnitudes match. The borders differ because the library reflects the image while the manual loop skips the border. To obtain the same signs as the manual loop, use `scipy.ndimage.correlate`, which does not flip the kernel. scikit-image also provides `ski.filters.sobel(image)`, which uses a different normalization, so its values are on a different scale.
+
+The `(sobel*100).astype(np.uint8)` display has the same wrapping problem as section 5.13.
+
+### 5.15 Comparing the Lab 5 filters
+
+| Filter | Kernel or rule | Linear? | Output in a flat region | Main use |
+| --- | --- | --- | --- | --- |
+| Average (box) | All weights `1/K²` | Yes | Unchanged | Blur, reduce fine noise |
+| Median | Middle value of the sorted window | No | Unchanged | Remove salt-and-pepper noise, keep edges |
+| Laplacian | Center −4, four neighbors +1 | Yes | 0 | Edges as zero crossings; sharpening |
+| Sobel `x` / `y` | Weighted column/row difference | Yes | 0 | Edge strength and direction |
+
+Smoothing kernels have weights that sum to 1, so brightness is preserved. Derivative kernels have weights that sum to 0, so flat regions become 0 and only changes remain. All filters in this lab keep the image size when the input is padded or the border is handled separately; the choice of border handling only affects pixels near the edge.
+
 ## Connections and revision questions
 
-### How the four labs build on one another
+### How the five labs build on one another
 
 | Foundational idea | Later use |
 | --- | --- |
 | Shared objects and mutation | Copy an image before independent edits |
-| NumPy shapes | Allocate canvases and distinguish gray from RGB |
-| Slicing | Crop, draw, select channels, and extract shrinking blocks |
-| Loops | Replicate pixels, interpolate output positions, and build mappings |
-| Arithmetic and dtype conversion | Brightness, weighted averages, and contrast stretching |
+| NumPy shapes | Allocate canvases, distinguish gray from RGB, and size filter outputs |
+| Slicing | Crop, draw, select channels, extract shrinking blocks, and take filter windows |
+| Loops | Replicate pixels, interpolate output positions, build mappings, and slide filters |
+| Arithmetic and dtype conversion | Brightness, weighted averages, contrast stretching, and signed filter results |
 | Functions | Reuse scaling, plotting, equalization, and matching |
 | Array indexing | Apply histogram lookup tables to whole images |
+| Block means (Lab 3 shrinking) | The average filter: the same mean, but for an overlapping window around every pixel |
+| Pixel-only mappings (Lab 4) | Neighborhood filters (Lab 5): output depends on surrounding pixels too |
 
 ### Questions with short answers
 
@@ -985,14 +1425,25 @@ All three normally preserve image dimensions. They change values, whereas the ge
 10. **What does a CDF value of 0.8 at intensity 150 mean?** About 80% of the counted pixels have intensity at most 150.
 11. **Does equalization guarantee equal counts in every bin?** No, especially with discrete levels and repeated input values.
 12. **Why can different-sized images be histogram-matched?** Their normalized distributions are compared, not pixel coordinates.
+13. **How long is the valid correlation of a 7-element array with a 5-element filter?** `7 - 5 + 1 = 3`.
+14. **How much padding keeps the size for a 5×5 filter?** `5 // 2 = 2` rows and columns on every side.
+15. **What is the difference between correlation and convolution?** Convolution flips the kernel first; for a symmetric kernel they give the same result.
+16. **Why does correlating an impulse give the filter backward?** As the window slides right, the single 1 meets earlier and earlier weights.
+17. **Why is a median filter better than an average for salt-and-pepper noise?** Isolated extreme values sort to the ends of the window and are never selected, instead of being averaged into their neighbors.
+18. **What does the Laplacian give in a flat region, and at an edge?** Zero in a flat region; a positive and a negative value on either side of an edge (a zero crossing).
+19. **Why is the Laplacian subtracted to sharpen with the `[[0,1,0],[1,-4,1],[0,1,0]]` kernel?** Its center is negative, so subtracting darkens the dark side and brightens the bright side of each edge.
+20. **Which Sobel filter detects vertical edges?** `Sobel_x`, because a vertical edge is a change from left to right.
+21. **Why can `(x*100).astype(np.uint8)` show strong edges as dark?** Float values above 255 do not saturate when cast to `uint8`; clip or normalize first.
 
 ### What to check when code gives an unexpected image
 
 Check the input shape, dtype, and value range first. Then verify row/column order, RGB versus BGR, shared storage, and which variable is actually being displayed. For manual algorithms, inspect one small numerical example before applying the operation to a full image. Restart the notebook to uncover accidental dependence on old variables or overwritten functions.
 
+For filters, also check that the output array has the image's shape (not the padded shape), that every loop starts at the right index, that window `[i:i+k, j:j+k]` of the padded input is written to output `[i, j]`, and that signed results such as Laplacian or Sobel values are stored in a float or signed array and scaled before display.
+
 ## Notebook coverage map
 
-This map includes all substantive sections of the four notebooks. Empty cells and repeated display-only cells introduce no additional algorithm, but their role is covered in the surrounding explanations.
+This map includes all substantive sections of the five notebooks. Empty cells and repeated display-only cells introduce no additional algorithm, but their role is covered in the surrounding explanations.
 
 | Notebook cells | Subject | Guide section |
 | --- | --- | --- |
@@ -1018,284 +1469,20 @@ This map includes all substantive sections of the four notebooks. Empty cells an
 | Lab 4: 3-4 | Low-contrast input and contrast stretching | 4.3-4.4 |
 | Lab 4: 5-6 | Histogram equalization | 4.5-4.7 |
 | Lab 4: 7-9 | Histogram matching and comparison | 4.8-4.12 |
+| Lab 5: 1-8 | Imports, impulse, filter, valid 1D correlation | 5.1-5.2 |
+| Lab 5: 9-12 | Larger impulse; correlation reverses the filter | 5.3 |
+| Lab 5: 13-16 | Convolution with the flipped filter | 5.4 |
+| Lab 5: 17-22 | 1D padding and same-size output | 5.5 |
+| Lab 5: 23-28 | 2D impulse, padding, random filter, 2D correlation | 5.6 |
+| Lab 5: 29-34 | Gray image and 5×5 average filter | 5.7 |
+| Lab 5: 35-39 | Salt-and-pepper image and manual median filter | 5.8 |
+| Lab 5: 40-42 | `ski.filters.median` comparison | 5.9 |
+| Lab 5: 43-48 | Laplacian by the four-neighbor formula on a step edge | 5.10 |
+| Lab 5: 49-51 | Laplacian kernel, manual loop and `convolve` | 5.11 |
+| Lab 5: 52-56 | Laplacian of an image and sharpening | 5.12 |
+| Lab 5: 57-60 | Manual Sobel gradients and edge image | 5.13 |
+| Lab 5: 61-62 | Library Sobel with `convolve` | 5.14 |
 
 ## Cell structure to copy for new tasks
 
-This section shows how the lab notebooks are built **cell by cell**, so a new task notebook can copy the same layout. In the templates, each `[markdown]` / `[code]` label is one notebook cell. The labels are for this guide only; don't put them in the notebook.
-
-### How each lab is laid out
-
-**Lab 1 (concept → example):** explanation-heavy, with many small cells.
-
-```text
-[markdown]  # python                      ← big topic
-[markdown]  ## Definitions                ← section
-[markdown]  2–5 lines / bullet list explaining the idea
-[code]      small example + print(f"...") + "# Output: ..." comments
-[markdown]  ### Integers (int)            ← one sub-topic per heading
-[markdown]  *   Stores whole numbers.
-[code]      example
-...
-[markdown]  # numpy
-[markdown]  ## Install numpy  →  [code] !pip install numpy
-[markdown]  ## Import library →  [code] import numpy as np
-[markdown]  ### Zero Array → #### 1D → [code] → #### 2D → [code] → #### N-D → [code]
-[code]      type(zeroArray)               ← one-line inspection cell
-```
-
-**Lab 2 (operation → display → explanation):**
-
-```text
-[markdown]  # *Lab 2 will focus on how to read an image and manipulate it.*   ← goal line
-[markdown]  # SKImage
-[markdown]  ## Part 1
-[markdown]  ### Read image
-[code]      import skimage as ski
-            image = ski.io.imread(r"https://...")
-[code]      ski.io.imshow(image)          ← display in its own cell
-[markdown]  To read gray image.           ← "To ..." lead-in sentence
-[code]      read with as_gray=True
-[code]      ski.io.imshow(x)
-[markdown]  ### Image Manipulation
-[markdown]  short explanation + "To increase brightness in the image."
-[code]      operation + imshow in one cell
-[markdown]  explanation of WHY (copy, channel indexing, ...)
-...
-[markdown]  ## Part 2
-[code]      imports repeated at the start of the part
-```
-
-**Lab 3 (code first, build the algorithm up):** very little prose.
-
-```text
-[code]      import numpy as np / import skimage as ski      ← imports first
-[markdown]  # Nearest Neighbor Image Interpolation
-[code]      image = ski.data.astronaut(); ski.io.imshow(image)
-[code]      image.shape                                      ← inspect
-[code]      fixed-size demo: np.zeros(...) canvas + nested loops
-[code]      ski.io.imshow(result)
-[code]      def function(...) ... return
-            #----------------------------------------#      ← separator
-            parameters + call
-[code]      result.shape
-[code]      ski.io.imshow(result)
-[markdown]  ## Zooming (NNeighbor)
-[code]      crop + call the same function + imshow           ← apply to a new case
-[markdown]  # Image Interpolation (Shrinking)
-[code]      loop version
-[code]      ski.io.imshow(...)
-[markdown]  # BL interpolation
-[code]      single-point example with a "# Test" and expected value
-[code]      full-image function
-[code]      load image → [code] call with new size + imshow
-```
-
-**Lab 4 (one long section per algorithm):** the most complete layout.
-
-```text
-[markdown]  # Lab: <Title>
-            1-paragraph welcome/overview
-            numbered list of the algorithms covered (bold names)
-            "Let's start by importing our libraries and defining a helper..."
-[code]      all imports + shared helper function (plot_img_and_hist)
-[markdown]  ---
-            ## 1. <Algorithm name>
-            **Concept:** what it does and when it helps
-            **The Math:** $$ LaTeX formula $$  + what the symbols mean
-[code]      # ==========================================
-            # 1. SETUP: <prepare input>
-            # ==========================================
-            ...input + plot
-            # ==========================================
-            # 2. MANUAL IMPLEMENTATION
-            # ==========================================
-            def manual_<name>(...): numbered "# 1. ..., # 2. ..." step comments
-            call + plot + print checks
-            # ==========================================
-            # 3. SKIMAGE IMPLEMENTATION
-            # ==========================================
-            library call + plot
-[markdown]  ---
-            ## 2. <Next algorithm>
-...
-```
-
-(Labs 1–3 sometimes write `#SKImage` or `##Part 1` with no space after `#`. Add the space in new notebooks so the heading renders.)
-
-### Common rules (all labs)
-
-| Rule | How it appears in the labs |
-| --- | --- |
-| Headings in their own markdown cell | `#` topic, `##` part/section, `###` operation, `####` variant |
-| Short headings | "Read image", "Draw plus sign", "Zooming (NNeighbor)" |
-| Imports before first use | Own cell at the top (Labs 3–4) or at the start of a Part (Lab 2) |
-| One idea per code cell | Most cells are 1–10 lines; Lab 4 is the exception (one cell per algorithm) |
-| Always show the result | `ski.io.imshow(...)`, `plot_img_and_hist(...)`, `print(f"...")`, or `.shape` |
-| Inspect, don't assume | One-line cells such as `image.shape`, `type(image)`, `image` |
-| `.copy()` before editing | `newImage = image.copy()` |
-| Image canvases | `np.zeros((h, w, c), dtype=np.uint8)` filled by loops |
-| Explain the "why" | Short markdown after a tricky cell (copy, channel index, overflow) |
-| Function pattern | `def` → separator line `#----#` → parameters → call |
-| Manual first, library second | Lab 4: `manual_...` function, then `exposure.<function>` to compare |
-
-### Template A: small image task (Lab 2 / Lab 3 style)
-
-Use this for pixel edits, drawing, cropping, channel work, resizing, and similar tasks.
-
-````text
-[markdown]
-# <Task title>
-
-[markdown]
-*This task will focus on <one-sentence goal>.*
-
-[code]
-import numpy as np
-import skimage as ski
-
-[markdown]
-## Part 1
-
-[markdown]
-### Read image
-
-[code]
-image = ski.data.astronaut()
-ski.io.imshow(image)
-
-[code]
-image.shape
-
-[markdown]
-### <Operation 1>
-
-[markdown]
-To <do X>, we <short explanation>.
-
-[code]
-newImage = image.copy()
-# <what this line does>
-newImage[<rows>, <cols>, <channel>] = <value>
-
-[code]
-ski.io.imshow(newImage)
-
-[markdown]
-<1–2 sentences: why it works / what to watch out for.>
-
-[markdown]
-### <Operation 2 as a function>
-
-[code]
-def my_operation(image, param_a, param_b):
-  canvas = np.zeros((<new_h>, <new_w>, image.shape[2]), dtype=np.uint8)
-  for i in range(<rows>):
-    for j in range(<cols>):
-      canvas[i, j] = <value computed from image>
-  return canvas
-#------------------------------------------------------------------------------------------------------------------------------------#
-param_a = 2
-param_b = 2
-result = my_operation(image, param_a, param_b)
-
-[code]
-result.shape
-
-[code]
-ski.io.imshow(result)
-
-[markdown]
-## Part 2
-...
-````
-
-### Template B: algorithm task (Lab 4 style)
-
-Use this for histogram tasks or any "implement it manually, then compare with the library" task.
-
-````text
-[markdown]
-# Lab: <Title>
-
-<1 short paragraph: what we will do and why it matters.>
-
-We will cover:
-1. **<Algorithm 1>**
-2. **<Algorithm 2>**
-
-Let's start by importing our libraries and defining a helper function to visualize our results.
-
-[code]
-import numpy as np
-import matplotlib.pyplot as plt
-from skimage import exposure, data, io
-
-# Helper function to plot an image and its histogram side-by-side
-def plot_img_and_hist(image, title, bins=256):
-    ...   # copy from lab4_CV.ipynb
-
-[markdown]
----
-## 1. <Algorithm 1>
-
-**Concept:** <what it does, when to use it>
-
-**The Math:**
-$$<formula>$$
-
-Where <explain the symbols>.
-
-[code]
-# ==========================================
-# 1. SETUP: <describe the input>
-# ==========================================
-img_input = data.camera()
-plot_img_and_hist(img_input, "Original Image")
-
-# ==========================================
-# 2. MANUAL IMPLEMENTATION
-# ==========================================
-def manual_<algorithm>(img):
-    # 1. <first step>
-    ...
-    # 2. <second step>
-    ...
-    return result
-
-img_manual = manual_<algorithm>(img_input)
-plot_img_and_hist(img_manual, "Manual <Algorithm>")
-
-# ==========================================
-# 3. SKIMAGE IMPLEMENTATION
-# ==========================================
-img_skimage = exposure.<function>(img_input)
-plot_img_and_hist(img_skimage, "Skimage <Algorithm>")
-
-[markdown]
----
-## 2. <Algorithm 2>
-...
-````
-
-If you want the smaller-cell style, split the Lab 4 code cell at the three banners (setup / manual / skimage). The teaching order stays the same.
-
-### Which template to use
-
-| The task asks you to... | Copy |
-| --- | --- |
-| Practice Python or NumPy basics | Lab 1 layout (concept markdown → small example → print) |
-| Edit pixels, crop, draw, split channels | Template A, Part 1 only |
-| Implement a resizing / pixel-loop algorithm | Template A with the function section (Lab 3) |
-| Implement an algorithm and compare with skimage | Template B (Lab 4) |
-
-### Before submitting
-
-- [ ] Title cell and (optionally) a one-line goal cell
-- [ ] Imports in a cell before first use
-- [ ] Headings in their own markdown cells, short and spelled correctly
-- [ ] Every operation followed by a visible result (`imshow` / plot / `print` / `.shape`)
-- [ ] Short markdown explaining any tricky step
-- [ ] `.copy()` used where the original must stay unchanged
-- [ ] `uint8` ranges handled (convert → `np.clip` → convert back)
-- [ ] Manual implementation shown before any library shortcut (when the task is about the algorithm)
-- [ ] Kernel restarted and all cells run top to bottom; outputs saved
+The cell-by-cell layout of every lab, the code-writing style, the corrected algorithms, and fill-in templates for new tasks are in [tutorial.md](tutorial.md). Use that guide when writing a new task notebook.
