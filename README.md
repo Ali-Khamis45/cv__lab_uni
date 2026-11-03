@@ -32,7 +32,13 @@ cv__lab_uni/
     └── miniproject1cv/
         └── miniproject1/
             ├── Min Project 1.pdf
-            └── miniproject1ali.ipynb
+            ├── 120230129-mini-1st-project.ipynb   ← final version (hand-in)
+            ├── 120230129-mini-1st-project.html    ← same notebook, opens in a browser
+            ├── 120230129-mini-1st-project.zip     ← hand-in package
+            ├── my_image.png                       ← input photo
+            ├── resized_*.png, seams_*.png         ← output images
+            ├── miniproject1ali.ipynb              ← older draft (uses Sobel, not allowed)
+            └── firsttry.ipynb                     ← older draft (uses Sobel, not allowed)
 ```
 
 - **[labs_explained.md](labs_explained.md)** explains the five labs in detail, including code, worked calculations, important corrections, and revision questions. Use it to study what the notebooks are doing and why.
@@ -42,7 +48,7 @@ cv__lab_uni/
   - how to write markdown and code cells (headings, naming, comments, displaying results);
   - every lab algorithm written in the lab style with its known mistakes fixed;
   - fill-in templates and a checklist.
-- **[miniprojects/](miniprojects/)** holds one folder per mini project, with the brief and our notebook. [Mini Project 1](miniprojects/miniproject1cv/miniproject1/) is seam carving: shrink an image to half its width or height by removing low-energy seams, with the energy `|∂I/∂x| + |∂I/∂y|` computed without library functions. Its notebook, [miniproject1ali.ipynb](miniprojects/miniproject1cv/miniproject1/miniproject1ali.ipynb), follows tutorial.md. Each step is checked on a small array first, then the full image is reduced, and the notebook ends with discussion notes.
+- **[miniprojects/](miniprojects/)** holds one folder per mini project, with the brief and our notebook. [Mini Project 1](miniprojects/miniproject1cv/miniproject1/) is seam carving: shrink an image to half its width or height by removing low-energy seams, with the energy `|∂I/∂x| + |∂I/∂y|` computed without library functions. The instructor asked for everything to be built from scratch: no filters (Sobel is not allowed) and no ready-made functions. The final notebook, [120230129-mini-1st-project.ipynb](miniprojects/miniproject1cv/miniproject1/120230129-mini-1st-project.ipynb), writes the energy equation directly with pixel differences and does every step with loops. Each step is checked on a small array first, then the full image is reduced, and the notebook ends with observations.
 
 The original notebooks are course references. The guides identify mistakes and assumptions in those examples; they do not mean that every issue has been fixed in the original notebooks.
 

@@ -219,11 +219,11 @@ Each `[markdown]` / `[code]` label is one notebook cell. The labels are for this
 
 A mini project is several lab patterns in one notebook. Split it into Parts, one per step of the algorithm, and write each Part in the style of the lab it comes from. Show each step on a small array before the full image, as in Lab 5.
 
-For example, [Mini Project 1](miniprojects/miniproject1cv/miniproject1/) (seam carving) maps onto the labs like this. Its notebook, [miniproject1ali.ipynb](miniprojects/miniproject1cv/miniproject1/miniproject1ali.ipynb), is a worked example of this section.
+For example, [Mini Project 1](miniprojects/miniproject1cv/miniproject1/) (seam carving) maps onto the labs like this. Its notebook, [120230129-mini-1st-project.ipynb](miniprojects/miniproject1cv/miniproject1/120230129-mini-1st-project.ipynb), is a worked example of this section. (The older `miniproject1ali.ipynb` and `firsttry.ipynb` use the Sobel kernel, which the instructor does not allow.)
 
 | Project requirement | Closest lab pattern |
 | --- | --- |
-| Energy `\|∂I/∂x\| + \|∂I/∂y\|`, no predefined functions | Lab 5 manual gradient loop (section 6.4, Sobel) or NumPy differences of neighbor pixels. Do not use `convolve` or `ski.filters` for the energy. |
+| Energy `\|∂I/∂x\| + \|∂I/∂y\|`, no predefined functions | Write the equation itself, pixel by pixel with loops: `∂I/∂x = I(y, x+1) - I(y, x)`, `∂I/∂y = I(y+1, x) - I(y, x)`, absolute value with an `if`. **No filter of any kind (the instructor banned Sobel and every other kernel)**, no `convolve`, `ski.filters`, `np.abs`, `np.diff` or shifted-array tricks. Convert `uint8` values with `int()` before subtracting. |
 | Check the energy on a tiny array | Lab 5 `matrix3` step-edge demonstration |
 | Build a smaller image by copying the pixels you keep | Lab 3 canvas filled by loops (section 6.2) |
 | Repeat until half the width or height | A function with a separator line and a clear call (Lab 3) |
@@ -231,6 +231,8 @@ For example, [Mini Project 1](miniprojects/miniproject1cv/miniproject1/) (seam c
 | Original / resized / seams figures | Lab 5 `plt.subplots` before/after cell (section 5.5) |
 
 The brief's rules come first: here, the energy must be written by hand, images up to 800×800 must work, and both output images are required.
+
+**Instructor's rule for Mini Project 1: build everything from scratch.** Every step of the algorithm (energy, cumulative energy, finding the minimum, removing seams, turning the image for height, drawing seams, resizing) uses only loops, `+`, `-`, `if` comparisons and indexing. No filters or kernels, and no ready-made functions such as `abs`, `min`, `argmin`, `np.abs`, `np.diff`, `np.pad`, `np.swapaxes` or `ski.transform.resize`. Libraries are only for reading/saving the image file (`ski.io`), empty canvases (`np.zeros`) and showing results (`plt`). Speed does not matter.
 
 ## 4. Writing the markdown cells
 
