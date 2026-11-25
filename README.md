@@ -2,7 +2,7 @@
 
 This repository collects our university Computer Vision labs, study notes, and practice tasks. We are learning how images work as NumPy arrays, implementing image-processing algorithms step by step, and using the course notebooks as references for future assignments.
 
-The project has two goals: understand the concepts and code in Labs 1-5, and write new task notebooks using the same structure and coding style.
+The project has two goals: understand the concepts and code in Labs 1-6, and write new task notebooks using the same structure and coding style.
 
 ## What we are studying
 
@@ -13,6 +13,7 @@ The project has two goals: understand the concepts and code in Labs 1-5, and wri
 | [Lab 3: Interpolation](Lab_3_CV.ipynb) | Nearest-neighbor enlargement, crop-and-zoom, block-average shrinking, and bilinear interpolation | Implement resizing algorithms using loops, slices, and weighted calculations |
 | [Lab 4: Histograms](lab4_CV.ipynb) | Contrast stretching, histogram equalization, and histogram matching | Understand intensity distributions and compare manual implementations with scikit-image |
 | [Lab 5: Spatial filtering](Lab_5.ipynb) | Correlation, convolution, padding, average and median filters, Laplacian sharpening, and Sobel edges | Slide a kernel over an array, check it on small numbers, and compare manual loops with SciPy and scikit-image |
+| [Lab 6: SIFT features](lab_6.ipynb) | SIFT keypoints and descriptors, a smaller and rotated test image, brute-force matching, and finding an object in a larger scene | Detect and describe distinctive points, match them between images, and judge which matches are reliable |
 
 Our approach is to inspect the input, explain the operation, implement it, and display the result. Manual implementations make the underlying calculations visible; library comparisons help us examine the results.
 
@@ -26,6 +27,7 @@ cv__lab_uni/
 ├── Lab_3_CV.ipynb
 ├── lab4_CV.ipynb
 ├── Lab_5.ipynb
+├── lab_6.ipynb
 ├── tutorial.md
 ├── labs_explained.md
 └── miniprojects/
@@ -41,7 +43,7 @@ cv__lab_uni/
             └── firsttry.ipynb                     ← older draft (uses Sobel, not allowed)
 ```
 
-- **[labs_explained.md](labs_explained.md)** explains the five labs in detail, including code, worked calculations, important corrections, and revision questions. Use it to study what the notebooks are doing and why.
+- **[labs_explained.md](labs_explained.md)** explains the six labs in detail, including code, worked calculations, important corrections, and revision questions. Use it to study what the notebooks are doing and why.
 - **[tutorial.md](tutorial.md)** is our `tutorial_2.0` style guide for writing new tasks and projects. It covers:
   - the rules every lab follows;
   - the cell-by-cell layout of each lab;
@@ -54,7 +56,7 @@ The original notebooks are course references. The guides identify mistakes and a
 
 ## How to work through the project
 
-1. Start with **Lab 1**, then continue through Labs 2, 3, 4, and 5.
+1. Start with **Lab 1**, then continue through Labs 2, 3, 4, 5, and 6.
 2. Read the corresponding explanation in **labs_explained.md** while studying each notebook.
 3. Run cells in order and inspect the arrays, image dimensions, data types, and displayed results.
 4. Use **tutorial.md** before writing a new task or a project in `miniprojects/`.
@@ -63,7 +65,7 @@ The original notebooks are course references. The guides identify mistakes and a
 
 ## Running the notebooks
 
-The notebooks use Python 3 with NumPy, scikit-image, Matplotlib, OpenCV, and SciPy (Lab 5). They contain Google Colab conventions; Lab 2 specifically uses `google.colab.patches.cv2_imshow` and `/content/` paths.
+The notebooks use Python 3 with NumPy, scikit-image, Matplotlib, OpenCV, and SciPy (Lab 5). They contain Google Colab conventions; Lab 2 specifically uses `google.colab.patches.cv2_imshow` and `/content/` paths. Lab 6 reads `query.jpg` and `target_.jpg` from `/content/`; those images are not in this repository, so add your own before running it.
 
 ### Google Colab
 
@@ -82,7 +84,7 @@ Open the desired `.ipynb` file in Jupyter. These commands provide a starting env
 
 For local execution, adapt Colab-specific paths and display calls. Some cells load remote images and therefore need internet access. The saved labs also contain deprecation warnings for `ski.io.imshow`; Lab 4 demonstrates Matplotlib-based image display.
 
-Consult the corrections in the guides if a reference cell fails or produces an unexpected result. Examples include the `widht` typo, overflow when adding to `uint8`, the duplicate bilinear function name, and the one-pixel shift in Lab 5's manual median filter.
+Consult the corrections in the guides if a reference cell fails or produces an unexpected result. Examples include the `widht` typo, overflow when adding to `uint8`, the duplicate bilinear function name, and the one-pixel shift in Lab 5's manual median filter, and Lab 6's match count, which counts every keypoint rather than the good matches.
 
 ## Writing future tasks
 
@@ -94,6 +96,7 @@ Every new task or project should look like it came from the labs. In short:
    - Lab 3 for loop-based resizing
    - Lab 4 for an algorithm compared with scikit-image
    - Lab 5 for filters and edges
+   - Lab 6 for feature detection and matching
 2. **Copy its layout and template.** Use the cell-by-cell layouts in section 3 of [tutorial.md](tutorial.md) and the templates in section 7.
 3. **Write the code in the lab style:** one idea per cell, the course import aliases, an inspection cell such as `image.shape`, `.copy()` before edits, a canvas with loops for algorithms, and a visible result after every step.
 4. **Implement the algorithm by hand first**, using the corrected versions in section 6 of the tutorial. Add the library comparison afterwards when the task asks for it.

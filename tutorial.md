@@ -2,7 +2,7 @@
 
 ## Purpose and reference notebooks
 
-This is the guide for writing new Computer Vision tasks and projects that look like they came from the course. It describes how Labs 1-5 are built: how their cells are arranged, how their markdown and code are written, which rules they follow, and how each algorithm is coded. Copy this structure and style when making a new task.
+This is the guide for writing new Computer Vision tasks and projects that look like they came from the course. It describes how Labs 1-6 are built: how their cells are arranged, how their markdown and code are written, which rules they follow, and how each algorithm is coded. Copy this structure and style when making a new task.
 
 [labs_explained.md](labs_explained.md) explains *what* the labs teach and *why* the code works. This file explains *how to write* a notebook in the same way.
 
@@ -15,8 +15,9 @@ Every markdown and code cell of these notebooks was read for this guide:
 | [Lab_3_CV.ipynb](Lab_3_CV.ipynb) | 22: 4 markdown, 18 code | Nearest-neighbor enlargement, zoom, block-average shrinking, bilinear interpolation | Allocate an output canvas, fill it with loops, turn it into a function, call it |
 | [lab4_CV.ipynb](lab4_CV.ipynb) | 9: 4 markdown, 5 code | Contrast stretching, histogram equalization, histogram matching | Overview, **Concept:** / **The Math:**, then setup → manual → library in one cell |
 | [Lab_5.ipynb](Lab_5.ipynb) | 62: 18 markdown, 44 code | Correlation, convolution, padding, average and median filters, Laplacian, Sobel | Prove a filter on a tiny array, then apply the same loop to an image, then the library |
+| [lab_6.ipynb](lab_6.ipynb) | 21: 4 markdown, 17 code | SIFT keypoints and descriptors, a smaller and rotated test image, brute-force matching, matching in a larger scene | An OpenCV pipeline: load and convert, make a test image, detect, draw, match, draw, with a two-panel figure after each step |
 
-All 248 cells were reviewed. These observations are a style guide, not an instructor's grading rubric. When an assignment gives different instructions, the assignment wins.
+All 269 cells were reviewed. These observations are a style guide, not an instructor's grading rubric. When an assignment gives different instructions, the assignment wins.
 
 ## 1. The rules
 
@@ -42,6 +43,7 @@ These hold in every lab. Follow them in every new task.
 | 3 | New pixels from old pixels | `np.zeros` canvas → nested loops → function with a separator line → call → inspect |
 | 4 | Intensity distributions | Shared plot helper; setup / manual / library banners in one cell |
 | 5 | Neighborhoods and kernels | Tiny 1D/2D demonstration → same loop on an image → library under `# Library` |
+| 6 | Points that survive scaling and rotation | Load/convert with OpenCV → build a transformed test image → detect → draw → match → draw |
 
 Choose the lab closest to your task and copy its layout. Section 3.4 has a table for choosing.
 
@@ -70,6 +72,7 @@ The operation and its display may share one cell (Lab 2 does this often), or be 
 | 3 | Import cell → `# Nearest Neighbor Image Interpolation` |
 | 4 | One markdown cell: `# Lab: <Title>`, a welcome paragraph, a numbered list of the algorithms, "Let's start by importing..." → import + helper cell |
 | 5 | Import cell → `# Correlation` |
+| 6 | `# SIFT (Scale-Invariant Feature Transform)` → `## Import resources and display image` → import cell |
 
 For a new task, the safe default is: title cell, an optional italic goal line, then the import cell.
 
@@ -204,6 +207,33 @@ Each `[markdown]` / `[code]` label is one notebook cell. The labels are for this
 [markdown]  # Library           → convolve with the Sobel kernels → imshow
 ```
 
+**Lab 6: an OpenCV pipeline.** Library calls only, short markdown headings, a two-panel figure after each step.
+
+```text
+[markdown]  # SIFT (Scale-Invariant Feature Transform)       ← title
+[markdown]  ## Import resources and display image
+[code]      import cv2 / matplotlib.pyplot as plt / numpy as np / %matplotlib inline
+[code]      (empty: the images were uploaded to /content/ in Colab)
+[code]      cv2.imread → cvtColor BGR2RGB → cvtColor RGB2GRAY (training and scene)
+            one "# Convert ..." comment above each line
+[code]      test image: cv2.pyrDown twice, then num_rows, num_cols = shape[:2]
+[code]      fx, plots = plt.subplots(1, 2, figsize=(20,10)): Training | Testing
+[code]      getRotationMatrix2D + warpAffine + gray
+[code]      same two-panel figure again                        ← show the step's effect
+[markdown]  ## Detect keypoints and Create Descriptor
+[code]      sift = cv2.SIFT_create()
+[code]      detectAndCompute for both images + np.copy output buffers
+[code]      cv2.drawKeypoints(...) without size
+[code]      cv2.drawKeypoints(...) with DRAW_RICH_KEYPOINTS
+[code]      two-panel figure + print keypoint counts
+[markdown]  ## Matching Keypoints
+[code]      bf = cv2.BFMatcher(...) → bf.match → sorted by distance
+[code]      cv2.drawMatches(...)                                ← a scratch cell
+[code]      drawMatches(matches[:10]) → plt.title → imshow → show → print count
+[code]      same matching against the scene image
+[code]      drawMatches(matches[:20]) → plt.title → imshow → show → print count
+```
+
 ### 3.4 Which layout to use
 
 | The task asks you to... | Copy | Template |
@@ -213,6 +243,7 @@ Each `[markdown]` / `[code]` label is one notebook cell. The labels are for this
 | Implement a resizing or pixel-loop algorithm | Lab 3 | Template A with the function section |
 | Implement an algorithm and compare with scikit-image, especially histograms | Lab 4 | Template B |
 | Apply a kernel, median, Laplacian, or Sobel filter | Lab 5 | Template C |
+| Detect and match features (SIFT, ORB), or find an object in a scene | Lab 6 | Template D |
 | A larger project mixing several topics | Each part from its closest lab | `## Part 1`, `## Part 2`, ... as in Lab 2 (see 3.5) |
 
 ### 3.5 Projects that combine labs
@@ -276,8 +307,9 @@ Short, plain, and about the operation: "Read image", "Image array properties", "
 | Direct skimage imports | `from skimage import exposure, data, io` | Lab 4 |
 | Filtering library | `from scipy.ndimage import convolve` | Lab 5 |
 | OpenCV in Colab | `import cv2` / `from google.colab.patches import cv2_imshow` | Lab 2 |
+| OpenCV pipeline | `import cv2` / `import matplotlib.pyplot as plt` / `import numpy as np` / `%matplotlib inline` | Lab 6 |
 
-With `import skimage as ski`, write `ski.data.camera()`, `ski.io.imread(...)`, `ski.filters.median(...)`. With the Lab 4 style, write `data.camera()`, `io.imread(...)`, `exposure.equalize_hist(...)`. Pick one style per notebook. Import only what the notebook uses; Lab 4's `color` and `urllib.request` are unused.
+With `import skimage as ski`, write `ski.data.camera()`, `ski.io.imread(...)`, `ski.filters.median(...)`. With the Lab 4 style, write `data.camera()`, `io.imread(...)`, `exposure.equalize_hist(...)`. Pick one style per notebook. Import only what the notebook uses; Lab 4's `color` and `urllib.request` are unused. In Lab 6, `cv2` does the loading, conversion and feature work and `plt` only displays; `%matplotlib inline` is optional in current Jupyter and Colab.
 
 ### 5.2 Naming
 
@@ -293,6 +325,9 @@ The labs mix styles. Follow the lab you are copying and keep one style inside a 
 | Loop indexes | single letters | `i` rows, `j` columns, `k` channels, `c` channels in Lab 4 |
 | Functions and parameters | snake_case | `nearest_neighbor_upscale`, `width_scale`, `new_width`, `manual_contrast_stretch` |
 | Kernels | descriptive | `averageFilter`, `laplacian_kernel`, `Sobel_x`, `Sobel_y` |
+| Images by role (Lab 6) | snake_case | `training_image`, `training_gray`, `test_image`, `test_gray`, `scene_image`, `scene_gray` |
+| Feature results (Lab 6) | `<role>_keypoints`, `<role>_descriptor` | `train_keypoints`, `train_descriptor`, `test_keypoints`, `scene_descriptor` |
+| OpenCV objects (Lab 6) | short | `sift`, `bf`, `matches`, `result`, `rotation_matrix` |
 | Manual vs library results | suffix | `img_eq_manual` / `img_eq_skimage`, `newImage` / `n` |
 | Temporary values | short | `tempArray`, `hist`, `pdf`, `cdf`, `mapping`, `x`, `h` |
 
@@ -334,6 +369,8 @@ Name the library result so it is clear (`medianSkimage` rather than `n`). Do not
 | Test with expected value | `# Test` … `print(bilinear_interpolation(1.5, 1.5, points))  # 2.5` | Lab 3 |
 | Numbered algorithm steps | `# 1. Calculate the histogram`, `# 2. Calculate the ... (PDF)` | Lab 4 |
 | One-line purpose | `# Resize the image using bilinear interpolation` | Lab 3 |
+| What the next lines do | `# Load the image`, `# Convert the training image to gray scale` | Lab 6 |
+| Why a step is there | `# The matches with shorter distance are the ones we want.` | Lab 6 |
 
 Comments say what a step does or why. Do not comment every line.
 
@@ -349,6 +386,8 @@ Comments say what a step does or why. Do not comment every line.
 | Before / after (Lab 5) | `plt.subplots(1, 2, figsize=(12, 6))` with titles and `axis('off')` |
 | Image + histogram (Lab 4) | `plot_img_and_hist(image, "Title")` |
 | OpenCV in Colab (Lab 2) | `cv2_imshow(img)` |
+| Two images side by side (Lab 6) | `fx, plots = plt.subplots(1, 2, figsize=(20,10))`, then `plots[0].set_title(...)` and `plots[0].imshow(...)` for each panel |
+| Keypoints or matches (Lab 6) | Draw with `cv2.drawKeypoints` / `cv2.drawMatches` into a variable, then `plt.title(...)`, `plt.imshow(result)`, `plt.show()` and a `print` of the count |
 
 `ski.io.imshow` prints a deprecation warning in recent scikit-image versions. It is the labs' display style; if it stops working, use `plt.imshow(image, cmap='gray')` in the same place.
 
@@ -375,6 +414,7 @@ plt.show()
 - **Canvases.** `np.zeros((h, w, 3), dtype=np.uint8)` for a color output (Lab 3); `np.zeros(image.shape)` (float) for filter results (Lab 5); `np.zeros_like(src)` to copy shape and dtype (Lab 4).
 - **Copies.** `newImage = image` does not copy. A basic slice shares memory. Use `.copy()` before changing pixels you need to keep.
 - **Overflow.** `uint8 + 50` wraps above 255. Convert, clip, and convert back. Signed results (Laplacian, Sobel) need float or signed arrays.
+- **OpenCV images.** `cv2.imread` gives BGR. Convert to RGB at once with `cv2.COLOR_BGR2RGB`, and to gray from RGB with `cv2.COLOR_RGB2GRAY`. OpenCV sizes such as `warpAffine`'s output size are `(width, height)`, the reverse of `.shape`. SIFT descriptors are `float32` arrays of shape `(keypoints, 128)`.
 - **Casting floats to `uint8`.** `astype(np.uint8)` does not rescale 0-1 to 0-255, and values above 255 wrap. Multiply, clip, then cast.
 
 ## 6. Algorithm reference
@@ -1058,6 +1098,106 @@ plt.imshow(libraryImage, cmap='gray')
 
 For a median task, replace `np.sum(window * kernel)` with `np.median(window)` and compare with `ski.filters.median`. For a non-symmetric kernel such as Sobel, compare absolute values (section 6.4).
 
+### Template D: feature detection and matching (Lab 6 style)
+
+For SIFT/ORB keypoints, matching two images, or finding an object in a scene.
+
+````text
+[markdown]
+# <Feature method> (<full name>)
+
+[markdown]
+## Import resources and display image
+
+[code]
+import cv2
+import matplotlib.pyplot as plt
+import numpy as np
+
+[code]
+# Load the image
+image1 = cv2.imread('<query image>')
+
+# Convert the training image to RGB
+training_image = cv2.cvtColor(image1, cv2.COLOR_BGR2RGB)
+
+# Convert the training image to gray scale
+training_gray = cv2.cvtColor(training_image, cv2.COLOR_RGB2GRAY)
+
+[code]
+training_image.shape
+
+[code]
+# Create test image by adding Scale Invariance and Rotational Invariance
+test_image = cv2.pyrDown(training_image)
+num_rows, num_cols = test_image.shape[:2]
+rotation_matrix = cv2.getRotationMatrix2D((num_cols/2, num_rows/2), <angle>, 1)
+test_image = cv2.warpAffine(test_image, rotation_matrix, (num_cols, num_rows))
+test_gray = cv2.cvtColor(test_image, cv2.COLOR_RGB2GRAY)
+
+[code]
+# Display training image and testing image
+fx, plots = plt.subplots(1, 2, figsize=(20,10))
+
+plots[0].set_title("Training Image")
+plots[0].imshow(training_image)
+
+plots[1].set_title("Testing Image")
+plots[1].imshow(test_image)
+plt.show()
+
+[markdown]
+## Detect keypoints and Create Descriptor
+
+[markdown]
+<2–4 sentences: what a keypoint and a descriptor are, and what the method is invariant to.>
+
+[code]
+sift = cv2.SIFT_create()
+train_keypoints, train_descriptor = sift.detectAndCompute(training_gray, None)
+test_keypoints, test_descriptor = sift.detectAndCompute(test_gray, None)
+print(f"Training keypoints: {len(train_keypoints)}, descriptor shape: {train_descriptor.shape}")
+print(f"Test keypoints: {len(test_keypoints)}, descriptor shape: {test_descriptor.shape}")
+
+[code]
+keypoints_with_size = cv2.drawKeypoints(training_image, train_keypoints, None, flags=cv2.DRAW_MATCHES_FLAGS_DRAW_RICH_KEYPOINTS)
+plt.imshow(keypoints_with_size)
+plt.show()
+
+[markdown]
+## Matching Keypoints
+
+[markdown]
+### Manual matcher
+
+[code]
+def manual_match(query_descriptor, train_descriptor):
+    ...   # copy from section 6.5
+#------------------------------------------------------------------------------------------------------------------------------------#
+manual_matches = sorted(manual_match(train_descriptor, test_descriptor), key=lambda x: x.distance)
+
+[markdown]
+### Library
+
+[code]
+# Create a Brute Force Matcher object.
+bf = cv2.BFMatcher(cv2.NORM_L2, crossCheck=False)
+knn = bf.knnMatch(train_descriptor, test_descriptor, k=2)
+good_matches = [best for best, second in knn if best.distance < 0.75 * second.distance]
+print(f"Matches after the ratio test: {len(good_matches)}")
+
+[code]
+result = cv2.drawMatches(training_image, train_keypoints, test_gray, test_keypoints, good_matches, None, flags=2)
+
+plt.figure(figsize=(14, 7))
+plt.title('Best Matching Points')
+plt.imshow(result)
+plt.show()
+
+[markdown]
+<1–2 sentences: are the lines joining the same points? How many matches survived?>
+````
+
 ## 8. Mistakes in the labs: copy the style, not these
 
 Cell numbers count every cell, markdown included, starting at 1.
@@ -1088,6 +1228,13 @@ Cell numbers count every cell, markdown included, starting at 1.
 | Lab 5, cells 51, 62 | `convolve` reflects the border and flips the kernel; borders and Sobel signs differ from the manual loop. |
 | Lab 5, cells 55-56 | `image - image_laplacian` leaves 0-1. Clip before displaying. |
 | Lab 5, cells 59-60, 62 | Start Sobel outputs from `np.zeros_like`, not `image.copy()`. `Soble` → `Sobel`. `(x*100).astype(np.uint8)` wraps; normalize instead. |
+| Lab 6, cell 4 | Empty cell. Delete it, or use it to show where the images come from. |
+| Lab 6, cell 5 | `scene_gray = cv2.cvtColor(scene_image, cv2.COLOR_BGR2GRAY)` on an image that is already RGB. Use `COLOR_RGB2GRAY`. The `/content/` paths and the missing images stop the notebook from running outside that Colab session. |
+| Lab 6, cells 6-9 | Two `pyrDown` calls leave a tiny image with few keypoints. "traning" → "training". |
+| Lab 6, cells 12-14, 18 | Cells ending with `cv2.drawKeypoints(...)` / `cv2.drawMatches(...)` print a whole array. Assign the result and pass `None` as the output image. |
+| Lab 6, cell 15 | `cmap='gray'` does nothing on an RGB image. |
+| Lab 6, cells 17-19 | `bf.match` returns one match per training descriptor, so the printed 536 is the number of training keypoints, not of good matches. Use a ratio test or `crossCheck=True`. |
+| Lab 6, cells 19, 21 | `plt.rcParams['figure.figsize']` changes every later figure; use `plt.figure(figsize=...)`. Cell 21's message says "training and query" but compares the scene with the test image; 1212 is the number of scene keypoints. |
 
 ## 9. Steps for every new task
 
@@ -1099,7 +1246,7 @@ Cell numbers count every cell, markdown included, starting at 1.
 6. **Do one operation at a time.** Copy the algorithm from section 6 and adapt it; slices and arithmetic for simple edits, a canvas and loops for algorithms.
 7. **Show each result** and add a one- or two-sentence explanation where a step is not obvious.
 8. **Turn repeated code into a function** with the separator line and a clear call (Lab 3), or `manual_<name>` with numbered step comments (Lab 4).
-9. **Compare with the library** when the task asks for it (`exposure`, `ski.filters`, `convolve`).
+9. **Compare with the library** when the task asks for it (`exposure`, `ski.filters`, `convolve`, `cv2.BFMatcher`).
 10. **Restart the kernel, run all cells, save the notebook with its outputs.** Use the file name and folder the assignment requires; mini projects go in their own folder under `miniprojects/`.
 
 ## 10. Final checklist
@@ -1116,8 +1263,9 @@ Cell numbers count every cell, markdown included, starting at 1.
 - [ ] Manual implementation before the library version, when the task is about the algorithm.
 - [ ] Histogram tasks: shared plot helper, fixed 0-256 bins, labeled manual and library results.
 - [ ] Filter tasks: small numeric example, float output with the image's shape, border policy stated, result clipped or normalized before display.
+- [ ] Feature tasks: BGR converted at load, keypoint counts and descriptor shape printed, good matches filtered (ratio test or cross-check), keypoint lists given to `drawMatches` in the matcher's order.
 - [ ] A fresh top-to-bottom run succeeds, and the outputs are saved.
 
 ### Instruction to reuse for future tasks
 
-> Follow tutorial_2.0 in tutorial.md. Use Lab_1.ipynb, Lab2_CV.ipynb, Lab_3_CV.ipynb, lab4_CV.ipynb, and Lab_5.ipynb as the style references. Pick the closest lab from section 3.4, copy its cell-by-cell layout from section 3.3 and its template from section 7, and write the code in the labs' style (section 5) using the corrected algorithms in section 6. Keep one idea per cell, show every result, explain tricky steps briefly, implement the algorithm by hand before any library comparison, avoid the mistakes listed in section 8, and make sure the notebook runs from top to bottom.
+> Follow tutorial_2.0 in tutorial.md. Use Lab_1.ipynb, Lab2_CV.ipynb, Lab_3_CV.ipynb, lab4_CV.ipynb, Lab_5.ipynb, and lab_6.ipynb as the style references. Pick the closest lab from section 3.4, copy its cell-by-cell layout from section 3.3 and its template from section 7, and write the code in the labs' style (section 5) using the corrected algorithms in section 6. Keep one idea per cell, show every result, explain tricky steps briefly, implement the algorithm by hand before any library comparison, avoid the mistakes listed in section 8, and make sure the notebook runs from top to bottom.
