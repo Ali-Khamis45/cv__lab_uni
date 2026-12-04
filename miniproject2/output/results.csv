@@ -1,0 +1,20 @@
+image,contrast_before,exposure_before,noise_before,sharpness_before,impulses_percent,diagnosis,treatment,contrast_after,exposure_after,noise_after,sharpness_after,seconds
+01_clean_astronaut.png,217,115.4,37.7,857.5,0.01,good,none,217,115.4,37.7,857.5,4
+02_clean_camera.png,201,129.1,57.1,1128.5,0.00,good,none,201,129.1,57.1,1128.5,3
+03_clean_coffee.png,194,103.7,61.8,1531.9,0.01,good,none,194,103.7,61.8,1531.9,3
+04_clean_cat.png,108,119.5,23.9,397.9,0.00,good,none,108,119.5,23.9,397.9,2
+05_clean_coins.png,161,96.9,81.3,1905.7,0.00,good,none,161,96.9,81.3,1905.7,1
+06_dark_astronaut.png,65,34.7,3.5,78.9,0.00,low contrast,contrast stretch,221,117.8,39.6,898.9,6
+07_verydark_coffee.png,156,51.0,67.7,1609.0,0.00,too dark,gamma 0.40,199,101.6,65.6,1611.6,6
+08_verybright_camera.png,152,188.3,18.2,383.9,0.00,too bright,gamma 2.50,200,137.2,51.1,1015.4,5
+09_lowcontrast_coffee.png,58,121.1,5.7,139.9,0.00,low contrast,contrast stretch,209,106.2,72.9,1809.4,6
+10_saltpepper_cat.png,135,119.9,1054.0,21318.6,6.00,salt-and-pepper noise,median 3x3,105,119.5,4.1,111.8,5
+11_gaussnoise_coins.png,179,97.0,456.0,9740.2,0.36,noise + soft,gaussian 5x5 -> light unsharp mask,155,97.0,14.1,258.1,6
+12_blur_camera.png,197,129.1,0.3,8.1,0.00,very blurry,strong unsharp mask,201,129.1,1.2,31.2,11
+13_blur_saltpepper_coffee.png,223,105.1,1180.4,23490.4,5.40,salt-and-pepper noise + very blurry,median 3x3 -> strong unsharp mask,186,103.6,2.1,64.8,27
+14_dark_gaussnoise_cat.png,41,41.9,30.1,621.8,0.00,low contrast + noise + soft,contrast stretch -> gaussian 5x5 -> light unsharp mask,155,144.0,15.8,210.6,13
+15_lowcontrast_blur_coins.png,43,119.1,0.0,2.3,0.00,low contrast + soft,contrast stretch -> light unsharp mask,221,107.6,2.8,132.0,4
+16_real_moon_lowcontrast.png,27,112.2,6.1,64.8,0.00,low contrast,contrast stretch,83,166.5,38.4,406.4,5
+17_real_cell_dark.png,37,68.0,0.0,1.9,0.00,low contrast + soft,contrast stretch -> light unsharp mask,53,74.5,0.3,11.8,13
+18_real_clock_motionblur.png,70,146.3,1.1,24.2,0.00,low contrast + soft,contrast stretch -> light unsharp mask,162,74.2,15.7,325.0,5
+19_dark_saltpepper_astronaut.png,255,45.8,2902.0,57994.2,8.69,salt-and-pepper noise + low contrast,median 3x3 -> contrast stretch,224,119.3,13.8,589.8,12
