@@ -1,6 +1,6 @@
-# Computer Vision Labs 1-5: Complete Study Guide
+# Computer Vision Labs 1-7: Complete Study Guide
 
-This guide explains the concepts, code, calculations, and results in all five course notebooks. Read it alongside the notebooks: [Lab 1](Lab_1.ipynb), [Lab 2](Lab2_CV.ipynb), [Lab 3](Lab_3_CV.ipynb), [Lab 4](lab4_CV.ipynb), and [Lab 5](Lab_5.ipynb).
+This guide explains the concepts, code, calculations, and results in all seven course notebooks. Read it alongside the notebooks: [Lab 1](Lab_1.ipynb), [Lab 2](Lab2_CV.ipynb), [Lab 3](Lab_3_CV.ipynb), [Lab 4](lab4_CV.ipynb), [Lab 5](Lab_5.ipynb), [Lab 6](lab_6.ipynb), and [Lab 7](lab7.ipynb).
 
 [tutorial.md](tutorial.md) explains how to write future tasks in the labs' style. This document explains what the labs teach and why their code works. Examples below follow the notebooks, with corrections explicitly identified. Cell references count both markdown and code cells, starting at 1.
 
@@ -12,6 +12,8 @@ This guide explains the concepts, code, calculations, and results in all five co
 - [Lab 3: Resizing and interpolation](#lab-3-resizing-and-interpolation)
 - [Lab 4: Histograms and intensity transformations](#lab-4-histograms-and-intensity-transformations)
 - [Lab 5: Spatial filtering, correlation, and edges](#lab-5-spatial-filtering-correlation-and-edges)
+- [Lab 6: SIFT feature detection and matching](#lab-6-sift-feature-detection-and-matching)
+- [Lab 7: Convolutional neural networks with Keras](#lab-7-convolutional-neural-networks-with-keras)
 - [Connections and revision questions](#connections-and-revision-questions)
 - [Notebook coverage map](#notebook-coverage-map)
 - [Cell structure to copy for new tasks](#cell-structure-to-copy-for-new-tasks) (moved to tutorial.md)
@@ -28,9 +30,10 @@ The labs use these libraries:
 | --- | --- |
 | NumPy, imported as `np` | Arrays, indexing, arithmetic, random numbers, histograms |
 | scikit-image, imported as `ski` or via direct imports | Example images, reading/displaying images, reference processing functions |
-| OpenCV, imported as `cv2` | Another image-processing library, used for reading and displaying in Lab 2 |
-| Matplotlib, imported as `plt` | Image and histogram plots in Lab 4; side-by-side comparisons in Lab 5 |
+| OpenCV, imported as `cv2` | Another image-processing library, used for reading and displaying in Lab 2 and for the whole SIFT pipeline in Lab 6 |
+| Matplotlib, imported as `plt` | Image and histogram plots in Lab 4; side-by-side comparisons in Labs 5 and 6; the 3 × 3 sample grids in Lab 7 |
 | SciPy, via `from scipy.ndimage import convolve` | Library filtering, compared with the manual loops in Lab 5 |
+| Keras, via `import keras` and `from keras import layers` | Building, training, and evaluating the neural network in Lab 7 |
 
 An image is represented by a grid of pixel values:
 
@@ -1395,9 +1398,546 @@ The `(sobel*100).astype(np.uint8)` display has the same wrapping problem as sect
 
 Smoothing kernels have weights that sum to 1, so brightness is preserved. Derivative kernels have weights that sum to 0, so flat regions become 0 and only changes remain. All filters in this lab keep the image size when the input is padded or the border is handled separately; the choice of border handling only affects pixels near the edge.
 
+## Lab 6: SIFT feature detection and matching
+
+Labs 2-5 changed pixels. Lab 6 does something different: it finds distinctive points in an image, describes the neighborhood around each one with numbers, and then finds the same points in a second image that has been shrunk and rotated. This is how a program can recognize an object even when it appears smaller, rotated, or somewhere else in a larger picture.
+
+The whole lab uses OpenCV's ready-made SIFT. Nothing is implemented by hand, so this section explains what each OpenCV call does internally and what its outputs mean.
+
+### 6.1 Keypoints, descriptors, and invariance
+
+A **keypoint** is a point that can be found again reliably: the corner of an eye, the tip of the shuttle, a sharp blob of color. A flat wall or a plain sky gives no keypoints, because every position there looks the same.
+
+A **descriptor** is a list of numbers that describes the small patch around a keypoint. Two patches that look alike have descriptors that are close together, so matching points between two images means finding pairs of descriptors with a small distance.
+
+SIFT (Scale-Invariant Feature Transform, David Lowe, 2004) is built so that the same point gives almost the same descriptor when the image changes:
+
+| Change | How SIFT copes |
+| --- | --- |
+| Scaled (smaller or larger) | It searches for keypoints at many blur levels and sizes, and records the size at which each one was found |
+| Rotated | It measures the main gradient direction around the keypoint and describes the patch relative to that direction |
+| Brighter or darker | The descriptor is built from gradients (differences), not raw intensities, and is normalized |
+
+That is why the lab builds a test image that is both **smaller** and **rotated**: it tests the first two kinds of invariance.
+
+### 6.2 Imports and loading with OpenCV
+
+```python
+import cv2
+import matplotlib.pyplot as plt
+import numpy as np
+%matplotlib inline
+```
+
+`%matplotlib inline` is a notebook command that puts Matplotlib figures under the cell. Current Jupyter and Colab do this by default, so the line is harmless but no longer needed.
+
+```python
+image1 = cv2.imread('/content/query.jpg')
+training_image = cv2.cvtColor(image1, cv2.COLOR_BGR2RGB)
+training_gray = cv2.cvtColor(training_image, cv2.COLOR_RGB2GRAY)
+```
+
+`cv2.imread` returns a NumPy array in **BGR** order (section 2.11). It is converted to RGB so Matplotlib shows the right colors, and to gray because SIFT works on intensity only. The conversion code must name the order the image is in *at that moment*: `RGB2GRAY` for an RGB image.
+
+The paths start with `/content/`, the Colab working folder. The empty cell 4 is probably where the images were uploaded. `query.jpg` and `target_.jpg` are not in this repository, so the notebook cannot be re-run here without them. From its outputs, the query image is the astronaut photo (`ski.data.astronaut()`) cropped to about 350 by 320 pixels, and the target is the full astronaut photo placed on a large gray canvas. The numbers quoted below as "on a similar crop" come from running the same code on `ski.data.astronaut()[0:350, 50:370]`, which gives 505 training keypoints where the lab's own image gives 536.
+
+**Correction:** the scene lines are
+
+```python
+scene_image = cv2.cvtColor(scene_image, cv2.COLOR_BGR2RGB)
+scene_gray = cv2.cvtColor(scene_image, cv2.COLOR_BGR2GRAY)
+```
+
+By the second line `scene_image` is already RGB, so `BGR2GRAY` gives red the weight meant for blue and the other way round (gray = 0.299 R + 0.587 G + 0.114 B). Use `cv2.COLOR_RGB2GRAY`. On the astronaut crop the wrong code changes pixels by about 10 gray levels on average and up to 35 on the orange suit. SIFT still finds matches, but on a slightly wrong gray image.
+
+### 6.3 Making a smaller, rotated test image
+
+```python
+test_image = cv2.pyrDown(training_image)
+test_image = cv2.pyrDown(test_image)
+num_rows, num_cols = test_image.shape[:2]
+```
+
+`cv2.pyrDown` blurs the image with a small Gaussian and then keeps every second row and column, so each call halves the width and height. Blurring first removes the jagged aliasing that plain pixel skipping would give. Two calls make the image a quarter of the size: a 350 × 320 crop becomes 175 × 160 and then 88 × 80, which matches the axes of the lab's "Testing Image" plot.
+
+```python
+rotation_matrix = cv2.getRotationMatrix2D((num_cols/2, num_rows/2), 30, 1)
+test_image = cv2.warpAffine(test_image, rotation_matrix, (num_cols, num_rows))
+test_gray = cv2.cvtColor(test_image, cv2.COLOR_RGB2GRAY)
+```
+
+`getRotationMatrix2D(center, angle, scale)` returns a 2 × 3 matrix that rotates by 30° around the image center with scale 1 (no resizing). In OpenCV a positive angle is counter-clockwise. For the 88 × 80 image the matrix is
+
+```text
+[[ 0.866   0.5   -16.641]
+ [-0.5     0.866  25.895]]
+```
+
+The left 2 × 2 block is the rotation (cos 30° = 0.866, sin 30° = 0.5). The last column is the shift that keeps the center in place.
+
+`warpAffine` applies it. For each output pixel it finds where that pixel came from in the input and interpolates, the same backward mapping as Lab 3's bilinear resize (section 3.7). The output size `(num_cols, num_rows)` is written as (width, height), because OpenCV takes sizes in that order, the reverse of `.shape`. A rotated rectangle does not fit in the same rectangle, so the corners of the picture are cut off and the uncovered corners of the output are filled with black, as the plot shows.
+
+The display cells use the same two-panel figure as Lab 5, with `fx` for the figure and `plots` for the two axes:
+
+```python
+fx, plots = plt.subplots(1, 2, figsize=(20,10))
+plots[0].set_title("Training Image")
+plots[0].imshow(training_image)
+```
+
+### 6.4 How SIFT finds keypoints
+
+```python
+sift = cv2.SIFT_create()
+```
+
+creates a SIFT detector with the default settings. SIFT used to live in the separate `opencv-contrib` package because of a patent. The patent expired in 2020, and SIFT has been in the main `cv2` package since OpenCV 4.4.
+
+Inside, SIFT works in four stages:
+
+1. **Scale space.** The gray image is blurred with Gaussians of increasing size, and the image is halved again and again (like `pyrDown`) to make *octaves*. Neighboring blur levels are subtracted (Difference of Gaussians, DoG). A DoG responds strongly to blobs of one particular size, much like the Laplacian in Lab 5 (section 5.10).
+2. **Find extrema.** A pixel is a candidate keypoint if its DoG value is larger or smaller than all 26 neighbors: 8 around it at the same blur level, and 9 each in the level above and below. Doing this at every level is what makes detection scale-invariant: a large blob is found at a large blur, a small one at a small blur.
+3. **Reject weak points.** Candidates with low contrast, or that lie along a straight edge (where the position along the edge is uncertain), are thrown away.
+4. **Orientation.** Gradient directions around the keypoint are collected in a 36-bin histogram (10° each). The highest bin becomes the keypoint's angle. Everything after this is measured relative to that angle, which is what makes SIFT rotation-invariant.
+
+### 6.5 Detecting and describing
+
+```python
+train_keypoints, train_descriptor = sift.detectAndCompute(training_gray, None)
+test_keypoints, test_descriptor = sift.detectAndCompute(test_gray, None)
+```
+
+The second argument is a mask; `None` means search the whole image. The function returns two things:
+
+| Output | What it is |
+| --- | --- |
+| `train_keypoints` | A list of `cv2.KeyPoint` objects. Each has `pt` (x, y position, in that order), `size` (diameter of the region it describes), `angle` (degrees), `response` (strength) and `octave` |
+| `train_descriptor` | A NumPy array of shape `(number of keypoints, 128)`, dtype `float32`. Row `i` describes keypoint `i` |
+
+The 128 numbers come from a 16 × 16 pixel region around the keypoint, rotated to the keypoint's angle and divided into a 4 × 4 grid of cells. Each cell gets an 8-bin histogram of gradient directions: 4 × 4 × 8 = 128. The vector is normalized, so a uniformly brighter image gives the same descriptor.
+
+The notebook prints 536 keypoints for the training image and 88 for the test image. The test image has far fewer because it is a quarter of the size and blurred twice: most of the small details (freckles, hair strands, the badge) are gone. With only one `pyrDown`, a similar crop keeps 189 keypoints instead of 67.
+
+### 6.6 Drawing keypoints
+
+```python
+keypoints_without_size = np.copy(training_image)
+keypoints_with_size = np.copy(training_image)
+
+cv2.drawKeypoints(training_image, train_keypoints, keypoints_without_size, color = (0, 255, 0))
+cv2.drawKeypoints(training_image, train_keypoints, keypoints_with_size, flags = cv2.DRAW_MATCHES_FLAGS_DRAW_RICH_KEYPOINTS)
+```
+
+`drawKeypoints(image, keypoints, outImage, ...)` draws onto `outImage` and also returns it. Without flags, every keypoint is a small circle of one size (green here). With `DRAW_RICH_KEYPOINTS`, each circle has the keypoint's `size` and a line from the center showing its `angle`. With no `color` given, each keypoint gets a random color.
+
+The rich plot shows the two ideas of section 6.4 directly: small circles on fine details such as the eyes and teeth, large circles on big blobs such as the hair and the dark neck area, and lines pointing in all directions.
+
+Because these cells end with the `cv2.drawKeypoints(...)` call, the notebook also prints the returned array as text (cells 13, 14 and 18). Assign the result and pass `None` as the output instead:
+
+```python
+keypoints_without_size = cv2.drawKeypoints(training_image, train_keypoints, None, color=(0, 255, 0))
+```
+
+`cmap='gray'` in the display cell has no effect, because the images are RGB.
+
+### 6.7 Brute-force matching
+
+```python
+bf = cv2.BFMatcher(cv2.NORM_L2, crossCheck = False)
+matches = bf.match(train_descriptor, test_descriptor)
+matches = sorted(matches, key = lambda x : x.distance)
+```
+
+The brute-force matcher compares every descriptor in the first set with every descriptor in the second and keeps the closest one. `NORM_L2` is the ordinary Euclidean distance:
+
+$$d(a, b) = \sqrt{\sum_{k=1}^{128} (a_k - b_k)^2}$$
+
+which is the right distance for SIFT's float descriptors. (Binary descriptors such as ORB use `NORM_HAMMING` instead.)
+
+Each result is a `cv2.DMatch` with three fields:
+
+| Field | Meaning |
+| --- | --- |
+| `queryIdx` | Index into the **first** argument (`train_descriptor` / `train_keypoints` here) |
+| `trainIdx` | Index into the **second** argument (`test_descriptor` / `test_keypoints` here) |
+| `distance` | The L2 distance between the two descriptors; smaller means more similar |
+
+OpenCV calls the first argument "query" and the second "train", the opposite of the notebook's variable names. Read the fields by position, not by name.
+
+`sorted(..., key = lambda x : x.distance)` puts the most similar pairs first. `lambda x : x.distance` is a short unnamed function that returns the value to sort by.
+
+The matcher is small enough to write by hand, which makes clear what "brute force" means. This version gives exactly the same pairs and distances as `bf.match` on the astronaut crop:
+
+```python
+def manual_match(query_descriptor, train_descriptor):
+    matches = []
+    for i in range(query_descriptor.shape[0]):
+        best_j = 0
+        best_distance = np.sqrt(np.sum((query_descriptor[i] - train_descriptor[0]) ** 2))
+        for j in range(1, train_descriptor.shape[0]):
+            distance = np.sqrt(np.sum((query_descriptor[i] - train_descriptor[j]) ** 2))
+            if distance < best_distance:
+                best_j = j
+                best_distance = distance
+        matches.append(cv2.DMatch(i, best_j, float(best_distance)))
+    return matches
+```
+
+**What the match count means.** `bf.match` returns one match for *every* descriptor in the first argument, even when the closest one is a poor fit. So the "Number of Matching Keypoints" printed in cell 19 (536) is just the number of training keypoints. With only 88 test keypoints, at most 88 different test points can be used, so most of the 536 matches must be wrong. On a similar crop the distances run from 19 for the best match to 511 for the worst. Sorting and drawing only the first 10 hides the bad ones, because the closest pairs are the most likely to be right.
+
+Two standard ways to keep only reliable matches:
+
+- **Cross-check.** `cv2.BFMatcher(cv2.NORM_L2, crossCheck=True)` keeps a pair only if each descriptor is the other's best match in both directions. On a similar crop this cuts 505 matches down to 55.
+- **Ratio test** (Lowe's test). Find the two closest matches for each descriptor and keep the best only if it is clearly better than the second, for example closer than 0.75 times the second distance. A repeated texture gives two similar distances and is rejected. This leaves 49 matches.
+
+```python
+knn = bf.knnMatch(train_descriptor, test_descriptor, k=2)
+good = [best for best, second in knn if best.distance < 0.75 * second.distance]
+```
+
+### 6.8 Drawing matches
+
+```python
+result = cv2.drawMatches(training_image, train_keypoints, test_gray, test_keypoints, matches[:10], test_gray, flags = 2)
+```
+
+`drawMatches` puts the two images side by side and draws a line from `train_keypoints[m.queryIdx]` to `test_keypoints[m.trainIdx]` for each match. The keypoint lists must be given in the same order as the descriptors were given to `bf.match`. The result is as tall as the taller image and as wide as both together (350 × 400 here), and the gray test image is converted to three channels for the drawing.
+
+- `flags = 2` is `cv2.DRAW_MATCHES_FLAGS_NOT_DRAW_SINGLE_POINTS`: keypoints without a drawn match are left out.
+- The sixth argument is the output image. Passing `test_gray` there works only because OpenCV allocates a new output anyway. Pass `None`.
+- `plt.rcParams['figure.figsize'] = [14.0, 7.0]` changes the default figure size for every later plot, not just this one. `plt.figure(figsize=(14, 7))` affects only the next figure.
+
+In the result, the ten lines go from points on the face, hair and collar to the small rotated copy. A correct match connects the same physical point in both images. It is worth checking a few lines by eye, because the test image is tiny.
+
+### 6.9 Finding the object in a larger scene
+
+```python
+scene_keypoints, scene_descriptor = sift.detectAndCompute(scene_gray, None)
+matches = bf.match(scene_descriptor, test_descriptor)
+matches = sorted(matches, key = lambda x : x.distance)
+```
+
+The same steps, now with the scene (the astronaut placed in a large gray frame) as the first argument. The 20 best matches all land on the astronaut and none on the plain gray border, because a flat area produces no keypoints at all (section 6.1). This is the practical use of SIFT: locate a known object inside a bigger picture.
+
+The printed 1212 is again the number of scene keypoints, not a count of correct matches. The print message still says "training and query", copied from the earlier cell; it should say "scene and test".
+
+A natural next step, not in the lab, is to turn the good matches into the object's position. `cv2.findHomography(src_points, dst_points, cv2.RANSAC, 5.0)` finds the 3 × 3 transformation that maps one image onto the other while ignoring wrong matches (RANSAC), and `cv2.perspectiveTransform` sends points through it. On a similar crop, 34 matches from the test image pass the ratio test and 33 of them agree with one transformation. It maps the center of the small rotated test image to (159.7, 175.3) in the training image, whose true center is (160, 175). So SIFT recovered both the 4× scaling and the 30° rotation.
+
+### 6.10 Summary of the pipeline
+
+| Step | Call | Output |
+| --- | --- | --- |
+| Load and convert | `cv2.imread`, `cv2.cvtColor(..., BGR2RGB / RGB2GRAY)` | RGB image for display, gray image for SIFT |
+| Make a test image | `cv2.pyrDown` ×2, `getRotationMatrix2D`, `warpAffine` | Quarter-size copy rotated 30° |
+| Detect and describe | `sift.detectAndCompute(gray, None)` | Keypoints + `(N, 128)` float32 descriptors |
+| Show keypoints | `cv2.drawKeypoints` | Image with circles (size and angle with the rich flag) |
+| Match | `cv2.BFMatcher(NORM_L2).match(a, b)` | One `DMatch` per descriptor in `a` |
+| Keep good matches | Sort by distance, cross-check, or ratio test | Fewer, more reliable matches |
+| Show matches | `cv2.drawMatches(..., flags=2)` | Both images with lines between matched points |
+
+## Lab 7: Convolutional neural networks with Keras
+
+Lab 5 applied kernels that a person chose: an average, a Laplacian, a Sobel. Lab 6 used features that a person designed (SIFT). Lab 7 lets the computer **learn** the kernels. A convolutional neural network (CNN) is a stack of filtering steps whose kernel values start random and are adjusted, a little at a time, until the network gives the right answer on thousands of example images.
+
+The lab builds a small CNN with the Keras library and trains it to read handwritten digits from the MNIST dataset. It reaches 98.7% accuracy on images it has never seen.
+
+### 7.1 Setup cells
+
+```python
+!pip install keras keras-hub --upgrade -q
+```
+
+installs the newest Keras. `-q` keeps the output short. The saved output shows a pip warning that `keras-nlp` wants an older `keras-hub`. It is harmless here: the notebook never uses `keras-hub` or `keras-nlp`.
+
+```python
+# @title
+import os
+os.environ["KERAS_BACKEND"] = "jax"
+```
+
+Keras 3 is a front end. The actual number crunching is done by a *backend*: JAX, TensorFlow or PyTorch. This line picks JAX, and it must run **before** `import keras`, because Keras reads the setting once when it is imported. The model code is the same for every backend. `# @title` is a Colab marker that turns the cell into a collapsible form; it does nothing elsewhere.
+
+Cell 4 defines a `%%backend` cell magic that would run a cell only under a named backend. No later cell uses it, so it can be ignored. It looks like a leftover from the Keras example notebooks this lab was adapted from.
+
+### 7.2 Tensors and shapes
+
+A CNN passes around 4D arrays called tensors, with shape `(batch, height, width, channels)`:
+
+| Shape | Meaning |
+| --- | --- |
+| `(28, 28)` | One gray MNIST image as stored |
+| `(28, 28, 1)` | The same image with a channel axis, which `Conv2D` requires |
+| `(60000, 28, 28, 1)` | The whole training set |
+| `(None, 26, 26, 64)` | A layer output in `model.summary()`: any batch size, 26 × 26 positions, 64 feature maps |
+
+`None` stands for the batch size, which is not fixed. A **feature map** is the output of one filter, an image-like grid showing where that filter responded.
+
+### 7.3 The Conv2D layer
+
+```python
+layers.Conv2D(filters=64, kernel_size=3, activation="relu")
+```
+
+This is the Lab 5 filtering loop (section 5.6) with three changes:
+
+1. The kernel values are **learned**, not chosen.
+2. There are many kernels (`filters=64`), each producing its own feature map.
+3. Each kernel covers **all input channels** at once, and a learned number, the *bias*, is added to each result.
+
+For one output value:
+
+$$\text{output}(i, j, f) = \text{bias}_f + \sum_{a}\sum_{b}\sum_{c} \text{input}(i+a,\ j+b,\ c) \times \text{kernel}_f(a, b, c)$$
+
+The kernel is not flipped, so despite its name the layer computes a correlation (section 5.4). Since the values are learned, the difference does not matter.
+
+**Output size.** There is no padding by default (`padding="valid"`), so the output shrinks exactly as in section 5.2:
+
+```text
+output size = input size - kernel size + 1        28 - 3 + 1 = 26
+```
+
+`padding="same"` would pad with zeros and keep 28.
+
+**Parameters.** The notebook's formula:
+
+```text
+num_params = (kernel_width * kernel_height * input_channels + 1) * num_filters
+```
+
+Each filter has `kernel_width × kernel_height × input_channels` weights plus 1 bias. The first layer has `(3 × 3 × 1 + 1) × 64 = 640`. The kernel array has shape `(3, 3, 1, 64)` and the bias `(64,)`.
+
+A worked example with one 3 × 3 kernel (a vertical-edge kernel, left column minus right column) on a 5 × 5 image:
+
+```text
+image                 kernel            output (3 × 3)
+1 2 0 1 3             1  0 -1           -1 -3 -3
+0 1 2 3 1             1  0 -1            0 -4  0
+1 0 1 2 2             1  0 -1            1  1  0
+2 1 0 1 0
+1 3 2 0 1
+```
+
+Top-left output: left column `1 + 0 + 1 = 2` minus right column `0 + 2 + 1 = 3` gives −1.
+
+**Correction:** the markdown says `input_shape` is "required for the first layer". The code does not use it; it uses `keras.Input(shape=(28, 28, 1))`, which is the current way. Passing `input_shape=` to a layer is the older style, and Keras 3 prints a warning telling you to use an `Input` object instead.
+
+### 7.4 ReLU
+
+`activation="relu"` applies `max(0, x)` to every output value: negatives become 0, positives stay. On the example above:
+
+```text
+-1 -3 -3            0 0 0
+ 0 -4  0     →      0 0 0
+ 1  1  0            1 1 0
+```
+
+Without an activation, stacking convolutions would be pointless: several linear filters in a row equal one bigger linear filter. ReLU breaks that, so later layers can build more complex patterns from earlier ones. It also means a feature map records *where a pattern is present* and ignores where its opposite is.
+
+### 7.5 MaxPooling2D
+
+```python
+layers.MaxPooling2D(pool_size=2)
+```
+
+splits each feature map into 2 × 2 blocks that do not overlap and keeps the largest value of each block:
+
+```text
+1 3 | 2 0
+4 2 | 1 5            4 5
+----+----     →      6 3
+0 1 | 3 2
+2 6 | 1 1
+```
+
+It is Lab 3's block shrinking (section 3.5) with `max` instead of `mean`. The output size is `input size // 2`, so an odd size loses its last row and column: 11 becomes 5. Each channel is pooled separately, so the number of channels stays the same. There is nothing to learn, so the layer has **0 parameters**.
+
+Pooling makes later layers cheaper, lets each later kernel see a larger part of the original image, and makes the result less sensitive to a pattern moving by a pixel.
+
+### 7.6 GlobalAveragePooling2D
+
+```python
+layers.GlobalAveragePooling2D()
+```
+
+replaces each whole feature map with its mean. A `(3, 3, 256)` tensor becomes a vector of 256 numbers, one per filter: "how strongly did this filter respond anywhere in the image". It has 0 parameters and no settings.
+
+The alternative is `Flatten()`, which keeps all 3 × 3 × 256 = 2304 values. The final layer would then need `(2304 + 1) × 10 = 23,050` parameters instead of 2,570. Fewer parameters means less to learn and less risk of memorizing the training images.
+
+### 7.7 Dense and softmax
+
+```python
+layers.Dense(10, activation="softmax")
+```
+
+A dense (fully connected) layer computes, for each of its 10 outputs, a weighted sum of all 256 inputs plus a bias: `z = x @ W + b`, with `W` of shape `(256, 10)`.
+
+```text
+num_params = (input_units + 1) * output_units = (256 + 1) × 10 = 2,570
+```
+
+The 10 outputs are one score per digit. **Softmax** turns scores into probabilities that are positive and sum to 1:
+
+$$p_k = \frac{e^{z_k}}{\sum_j e^{z_j}}$$
+
+For scores `[2.0, 1.0, 0.1]` the probabilities are `[0.659, 0.242, 0.099]`. The largest score gets the largest probability, and the predicted digit is the position of the largest one.
+
+### 7.8 The model, line by line
+
+```python
+import keras
+from keras import layers
+
+inputs = keras.Input(shape=(28, 28, 1))
+x = layers.Conv2D(filters=64, kernel_size=3, activation="relu")(inputs)
+x = layers.MaxPooling2D(pool_size=2)(x)
+x = layers.Conv2D(filters=128, kernel_size=3, activation="relu")(x)
+x = layers.MaxPooling2D(pool_size=2)(x)
+x = layers.Conv2D(filters=256, kernel_size=3, activation="relu")(x)
+x = layers.GlobalAveragePooling2D()(x)
+outputs = layers.Dense(10, activation="softmax")(x)
+model = keras.Model(inputs=inputs, outputs=outputs)
+```
+
+This is the Keras **functional API**. `layers.Conv2D(...)` creates a layer, and calling it on a tensor, `(...)(inputs)`, connects it. The variable `x` is reused for each intermediate result. `keras.Model(inputs, outputs)` wraps the chain into a model. No numbers are computed yet; this only describes the network.
+
+`model.summary(line_length=80)` prints every layer with its output shape and parameter count. All the numbers can be checked by hand with sections 7.3-7.7:
+
+| Layer | Output shape | Size calculation | Parameters |
+| --- | --- | --- | --- |
+| Input | `(28, 28, 1)` | | 0 |
+| Conv2D, 64 filters | `(26, 26, 64)` | 28 − 3 + 1 = 26 | (3·3·1 + 1) × 64 = **640** |
+| MaxPooling2D | `(13, 13, 64)` | 26 // 2 = 13 | 0 |
+| Conv2D, 128 filters | `(11, 11, 128)` | 13 − 3 + 1 = 11 | (3·3·64 + 1) × 128 = **73,856** |
+| MaxPooling2D | `(5, 5, 128)` | 11 // 2 = 5 | 0 |
+| Conv2D, 256 filters | `(3, 3, 256)` | 5 − 3 + 1 = 3 | (3·3·128 + 1) × 256 = **295,168** |
+| GlobalAveragePooling2D | `(256,)` | mean of each 3 × 3 map | 0 |
+| Dense, 10 units | `(10,)` | | (256 + 1) × 10 = **2,570** |
+| **Total** | | | **372,234** |
+
+The pattern is typical: the feature maps get **smaller** (28 → 26 → 13 → 11 → 5 → 3) while the number of filters **grows** (64 → 128 → 256). Early layers find simple things such as strokes and edges at many positions. Later layers combine them into larger shapes, and position matters less.
+
+The summary's "1.42 MB" is 372,234 parameters × 4 bytes (`float32`). "Non-trainable params: 0" means every parameter is adjusted during training.
+
+Writing the same layers as NumPy loops (the version is in tutorial.md, section 6.6) and giving them the model's own weights produces the same 10 probabilities as `model.predict`, which confirms the descriptions above.
+
+### 7.9 Loading and preparing MNIST
+
+```python
+from keras.datasets import mnist
+
+(train_images, train_labels), (test_images, test_labels) = mnist.load_data()
+train_images = train_images.reshape((60000, 28, 28, 1))
+train_images = train_images.astype("float32") / 255
+test_images = test_images.reshape((10000, 28, 28, 1))
+test_images = test_images.astype("float32") / 255
+```
+
+MNIST has 70,000 gray images of handwritten digits, 28 × 28 pixels each: 60,000 for training and 10,000 for testing. The labels are the integers 0-9.
+
+| Step | Before | After | Why |
+| --- | --- | --- | --- |
+| `reshape` | `(60000, 28, 28)` | `(60000, 28, 28, 1)` | `Conv2D` needs a channel axis. No values change (section 2.2: reshape is not resizing) |
+| `astype("float32") / 255` | `uint8`, 0-255 | `float32`, 0.0-1.0 | Small inputs make training stable, and `float32` is the type Keras computes in |
+
+The test set is prepared in exactly the same way. A model must always be given data in the form it was trained on.
+
+The sizes are written as fixed numbers. `train_images.reshape((-1, 28, 28, 1))` lets NumPy work out the first number and still works if the dataset size changes.
+
+**Why two sets?** The network could simply memorize its training images. Accuracy on separate test images shows whether it learned something that carries over to new handwriting.
+
+### 7.10 Looking at the data
+
+```python
+num_train_samples = 9
+random_train_indices = np.random.choice(train_images.shape[0], num_train_samples, replace=False)
+
+plt.figure(figsize=(10, 10))
+for i, idx in enumerate(random_train_indices):
+    plt.subplot(3, 3, i + 1)
+    plt.imshow(train_images[idx].reshape(28, 28), cmap='gray')
+    plt.title(f"Train Label: {train_labels[idx]}")
+    plt.axis('off')
+plt.suptitle('Random Training Images and Labels', fontsize=16)
+plt.tight_layout(rect=[0, 0.03, 1, 0.95])
+plt.show()
+```
+
+- `np.random.choice(60000, 9, replace=False)` picks 9 different random positions. Without `np.random.seed(...)` the pictures change on every run.
+- `enumerate` gives both the plot position `i` (0-8) and the image index `idx`.
+- `plt.subplot(3, 3, i + 1)` selects cell `i + 1` of a 3 × 3 grid; subplot numbers start at 1.
+- `.reshape(28, 28)` drops the channel axis again, because `imshow` wants a 2D array for a gray image.
+- `plt.suptitle` is the title of the whole figure, and `tight_layout(rect=...)` leaves room for it.
+
+The same block is repeated for the test set. Looking at samples with their labels before training is the Lab 2 habit of displaying an image right after loading it: it catches wrong shapes, inverted colors or mixed-up labels early.
+
+### 7.11 Compiling and training
+
+```python
+model.compile(
+    optimizer="adam",
+    loss="sparse_categorical_crossentropy",
+    metrics=["accuracy"],
+)
+model.fit(train_images, train_labels, epochs=5, batch_size=64)
+```
+
+`compile` chooses how the model learns:
+
+| Setting | Meaning |
+| --- | --- |
+| `loss="sparse_categorical_crossentropy"` | The number training tries to make small: `−log(p)` where `p` is the probability the model gave to the correct digit. With the probabilities from section 7.7, the loss is 0.417 if the true class is the first one (p = 0.659) and 2.317 if it is the last (p = 0.099). "Sparse" means the labels are plain integers such as `7`. One-hot labels such as `[0,0,0,0,0,0,0,1,0,0]` need `categorical_crossentropy` |
+| `optimizer="adam"` | The rule for changing the weights to lower the loss. Adam is a common default that adapts the step size for each weight |
+| `metrics=["accuracy"]` | Extra numbers to report: the fraction of images classified correctly. Not used for learning |
+
+`fit` runs the training:
+
+- **`batch_size=64`**: the model looks at 64 images, measures the loss, and adjusts all 372,234 weights slightly. That is one *step*.
+- **One epoch** is one pass through all the training images: 60,000 / 64 = 937.5, so 938 steps.
+- **`epochs=5`**: five passes, 4,690 weight updates in total.
+
+In each step the images go forward through the layers, the loss is computed, and the loss is traced backward through the layers (backpropagation) to find how each weight should change.
+
+Cell 15 has **no saved output**, so the notebook does not show the loss and accuracy after each epoch. It was either not run in the saved session or its output was cleared. Running the same code again printed this (the exact numbers change a little from run to run, because the weights start random):
+
+```text
+Epoch 1/5   938/938   accuracy: 0.9208 - loss: 0.2511
+Epoch 2/5   938/938   accuracy: 0.9774 - loss: 0.0735
+Epoch 3/5   938/938   accuracy: 0.9846 - loss: 0.0498
+Epoch 4/5   938/938   accuracy: 0.9883 - loss: 0.0370
+Epoch 5/5   938/938   accuracy: 0.9910 - loss: 0.0293
+```
+
+The loss falls and the accuracy rises with every epoch, quickly at first and then more slowly. That run scored 0.989 on the test set, close to the notebook's saved 0.987.
+
+Calling `fit` again continues from the current weights; it does not start over. To start fresh, run the model definition cell again.
+
+### 7.12 Evaluating
+
+```python
+test_loss, test_acc = model.evaluate(test_images, test_labels)
+print(f"Test accuracy: {test_acc:.3f}")
+```
+
+`evaluate` runs the 10,000 test images through the model without changing any weights and returns the loss and each metric. The saved output shows 313 steps, because the default batch size is 32 and 10,000 / 32 = 312.5.
+
+The result is a test loss of about 0.04 and **accuracy 0.987**: the model reads about 9,870 of the 10,000 unseen digits correctly and gets about 130 wrong. `{test_acc:.3f}` formats the number with three decimals.
+
+To use the model on one image, keep the batch axis: `model.predict(test_images[0:1])` returns an array of shape `(1, 10)`, and `np.argmax` of it is the predicted digit.
+
+### 7.13 Summary of the layers
+
+| Layer | What it does | Output size | Parameters | Earlier lab idea |
+| --- | --- | --- | --- | --- |
+| `Conv2D` | Slides learned kernels over all channels, adds a bias | `n − k + 1` (no padding) | `(k·k·channels + 1) × filters` | Lab 5 correlation loop |
+| ReLU | `max(0, x)` on every value | Same | 0 | Lab 1 Boolean mask (`x[x < 0] = 0`) |
+| `MaxPooling2D` | Largest value of each block | `n // pool_size` | 0 | Lab 3 block shrinking, with max |
+| `GlobalAveragePooling2D` | Mean of each feature map | One number per filter | 0 | `.mean()` of an array |
+| `Dense` | Weighted sum of all inputs plus a bias | `units` | `(inputs + 1) × units` | `np.dot` |
+| Softmax | Scores to probabilities that sum to 1 | Same | 0 | Lab 4 normalizing a histogram to a PDF |
+
 ## Connections and revision questions
 
-### How the five labs build on one another
+### How the seven labs build on one another
 
 | Foundational idea | Later use |
 | --- | --- |
@@ -1410,6 +1950,12 @@ Smoothing kernels have weights that sum to 1, so brightness is preserved. Deriva
 | Array indexing | Apply histogram lookup tables to whole images |
 | Block means (Lab 3 shrinking) | The average filter: the same mean, but for an overlapping window around every pixel |
 | Pixel-only mappings (Lab 4) | Neighborhood filters (Lab 5): output depends on surrounding pixels too |
+| Gradients and the Laplacian (Lab 5) | SIFT (Lab 6): Difference of Gaussians finds blobs, gradient histograms describe them |
+| Backward mapping and interpolation (Lab 3) | `cv2.warpAffine` (Lab 6) rotates the test image the same way |
+| OpenCV's BGR order (Lab 2) | Converting to RGB and gray before SIFT (Lab 6) |
+| The correlation loop (Lab 5) | `Conv2D` (Lab 7): the same loop with learned kernels, many filters, and a bias |
+| Block-mean shrinking (Lab 3) | `MaxPooling2D` (Lab 7): the same blocks, keeping the maximum |
+| Hand-designed features (Lab 6) | Learned features (Lab 7): the network finds its own kernels from examples |
 
 ### Questions with short answers
 
@@ -1434,6 +1980,20 @@ Smoothing kernels have weights that sum to 1, so brightness is preserved. Deriva
 19. **Why is the Laplacian subtracted to sharpen with the `[[0,1,0],[1,-4,1],[0,1,0]]` kernel?** Its center is negative, so subtracting darkens the dark side and brightens the bright side of each edge.
 20. **Which Sobel filter detects vertical edges?** `Sobel_x`, because a vertical edge is a change from left to right.
 21. **Why can `(x*100).astype(np.uint8)` show strong edges as dark?** Float values above 255 do not saturate when cast to `uint8`; clip or normalize first.
+22. **What is the difference between a keypoint and a descriptor?** A keypoint is a location with a size and an angle; a descriptor is the 128 numbers that describe the patch around it.
+23. **Why does a plain wall give no SIFT keypoints?** Every position looks the same, so no point can be found again reliably.
+24. **What makes SIFT scale- and rotation-invariant?** Keypoints are searched at many blur levels and sizes, and each descriptor is measured relative to the keypoint's main gradient direction.
+25. **Why is `cv2.COLOR_BGR2GRAY` wrong for an image already converted to RGB?** It gives red the weight meant for blue, and blue the weight meant for red.
+26. **`bf.match(a, b)` returned 536 matches. Does that mean 536 points were matched correctly?** No. It returns one match for every descriptor in `a`, good or bad. Filter with a ratio test or cross-check.
+27. **In a `DMatch` from `bf.match(a, b)`, what do `queryIdx` and `trainIdx` index?** `queryIdx` indexes `a` (the first argument) and `trainIdx` indexes `b`.
+28. **A 3 × 3 `Conv2D` with no padding gets a 13 × 13 input. What is the output size?** 13 − 3 + 1 = 11.
+29. **How many parameters does `Conv2D(128, 3)` have on a 64-channel input?** (3 × 3 × 64 + 1) × 128 = 73,856.
+30. **Why do pooling layers have no parameters?** Taking a maximum or a mean is a fixed operation; nothing is learned.
+31. **Why use `GlobalAveragePooling2D` instead of `Flatten` here?** It gives 256 values instead of 2,304, so the final `Dense` layer needs 2,570 parameters instead of 23,050.
+32. **What does softmax guarantee about its outputs?** They are positive and sum to 1, so they can be read as class probabilities.
+33. **When is `sparse_categorical_crossentropy` the right loss?** When the labels are integers such as `7`. One-hot labels need `categorical_crossentropy`.
+34. **How many weight updates happen in one epoch with 60,000 images and `batch_size=64`?** 938 (60,000 / 64, rounded up).
+35. **Why is accuracy measured on the test set?** The model has never seen those images, so the score shows whether it learned to read digits and did not just memorize the training set.
 
 ### What to check when code gives an unexpected image
 
@@ -1441,9 +2001,13 @@ Check the input shape, dtype, and value range first. Then verify row/column orde
 
 For filters, also check that the output array has the image's shape (not the padded shape), that every loop starts at the right index, that window `[i:i+k, j:j+k]` of the padded input is written to output `[i, j]`, and that signed results such as Laplacian or Sobel values are stored in a float or signed array and scaled before display.
 
+For OpenCV code, check that `cv2.imread` did not return `None`, that the color order was converted once and only once, and that sizes passed to OpenCV are `(width, height)`. For matching, check that the keypoint lists given to `cv2.drawMatches` are in the same order as the descriptors given to the matcher.
+
+For a Keras model, check the input shape and value range first: `(N, 28, 28, 1)`, `float32`, 0.0-1.0, prepared the same way for training and test data. Then compare `model.summary()` with the sizes and parameter counts you expect, and check that the loss matches the label format.
+
 ## Notebook coverage map
 
-This map includes all substantive sections of the five notebooks. Empty cells and repeated display-only cells introduce no additional algorithm, but their role is covered in the surrounding explanations.
+This map includes all substantive sections of the seven notebooks. Empty cells and repeated display-only cells introduce no additional algorithm, but their role is covered in the surrounding explanations.
 
 | Notebook cells | Subject | Guide section |
 | --- | --- | --- |
@@ -1482,6 +2046,19 @@ This map includes all substantive sections of the five notebooks. Empty cells an
 | Lab 5: 52-56 | Laplacian of an image and sharpening | 5.12 |
 | Lab 5: 57-60 | Manual Sobel gradients and edge image | 5.13 |
 | Lab 5: 61-62 | Library Sobel with `convolve` | 5.14 |
+| Lab 6: 1-5 | Title, imports, loading and converting the images | 6.1-6.2 |
+| Lab 6: 6-9 | Smaller, rotated test image and its display | 6.3 |
+| Lab 6: 10-12 | SIFT detector, keypoints, and descriptors | 6.4-6.5 |
+| Lab 6: 13-15 | Drawing keypoints with and without size | 6.6 |
+| Lab 6: 16-19 | Brute-force matching and drawing the best matches | 6.7-6.8 |
+| Lab 6: 20-21 | Matching against the larger scene | 6.9 |
+| Lab 7: 1-4 | Title, installing Keras, choosing the backend, unused cell magic | 7.1 |
+| Lab 7: 5-9 | Layer explanations: `Conv2D`, `MaxPooling2D`, `GlobalAveragePooling2D`, `Dense` | 7.2-7.7 |
+| Lab 7: 10-12 | Model definition and `model.summary()` | 7.8 |
+| Lab 7: 13 | Loading, reshaping, and scaling MNIST | 7.9 |
+| Lab 7: 14 | 3 × 3 grids of random training and test images | 7.10 |
+| Lab 7: 15 | `compile` and `fit` (no saved output) | 7.11 |
+| Lab 7: 16-17 | `evaluate`, test accuracy, empty final cell | 7.12 |
 
 ## Cell structure to copy for new tasks
 

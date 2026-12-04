@@ -2,7 +2,7 @@
 
 ## Purpose and reference notebooks
 
-This is the guide for writing new Computer Vision tasks and projects that look like they came from the course. It describes how Labs 1-6 are built: how their cells are arranged, how their markdown and code are written, which rules they follow, and how each algorithm is coded. Copy this structure and style when making a new task.
+This is the guide for writing new Computer Vision tasks and projects that look like they came from the course. It describes how Labs 1-7 are built: how their cells are arranged, how their markdown and code are written, which rules they follow, and how each algorithm is coded. Copy this structure and style when making a new task.
 
 [labs_explained.md](labs_explained.md) explains *what* the labs teach and *why* the code works. This file explains *how to write* a notebook in the same way.
 
@@ -16,8 +16,9 @@ Every markdown and code cell of these notebooks was read for this guide:
 | [lab4_CV.ipynb](lab4_CV.ipynb) | 9: 4 markdown, 5 code | Contrast stretching, histogram equalization, histogram matching | Overview, **Concept:** / **The Math:**, then setup → manual → library in one cell |
 | [Lab_5.ipynb](Lab_5.ipynb) | 62: 18 markdown, 44 code | Correlation, convolution, padding, average and median filters, Laplacian, Sobel | Prove a filter on a tiny array, then apply the same loop to an image, then the library |
 | [lab_6.ipynb](lab_6.ipynb) | 21: 4 markdown, 17 code | SIFT keypoints and descriptors, a smaller and rotated test image, brute-force matching, matching in a larger scene | An OpenCV pipeline: load and convert, make a test image, detect, draw, match, draw, with a two-panel figure after each step |
+| [lab7.ipynb](lab7.ipynb) | 17: 7 markdown, 10 code | A Keras CNN on MNIST: `Conv2D`, `MaxPooling2D`, `GlobalAveragePooling2D`, `Dense`, parameter counts, training, evaluation | Explain each layer with **Purpose** / **Configuration** / **Parameter Calculation**, then define the model, inspect it with `model.summary()`, look at the data, train, evaluate |
 
-All 269 cells were reviewed. These observations are a style guide, not an instructor's grading rubric. When an assignment gives different instructions, the assignment wins.
+All 286 cells were reviewed. These observations are a style guide, not an instructor's grading rubric. When an assignment gives different instructions, the assignment wins.
 
 ## 1. The rules
 
@@ -34,6 +35,8 @@ These hold in every lab. Follow them in every new task.
 9. **Explain the tricky step in one or two plain sentences**, right after the cell that needs it.
 10. **Restart the kernel and run everything top to bottom** before saving, so the saved outputs come from the current code.
 
+Labs 6 and 7 use a library for the main algorithm (OpenCV's SIFT, Keras training), because writing it by hand is too large for a lab. Rule 7 still applies to the parts that are small enough: the matcher in Lab 6, and the layers and parameter counts in Lab 7 (sections 6.5 and 6.6). When the instructor asks for everything from scratch, as in Mini Project 1, that instruction comes first.
+
 ## 2. How the labs build on one another
 
 | Lab | New idea | Pattern it adds to the style |
@@ -44,6 +47,7 @@ These hold in every lab. Follow them in every new task.
 | 4 | Intensity distributions | Shared plot helper; setup / manual / library banners in one cell |
 | 5 | Neighborhoods and kernels | Tiny 1D/2D demonstration → same loop on an image → library under `# Library` |
 | 6 | Points that survive scaling and rotation | Load/convert with OpenCV → build a transformed test image → detect → draw → match → draw |
+| 7 | Kernels learned from examples | Explain the layers in markdown → define the model → `model.summary()` → prepare and show the data → train → evaluate |
 
 Choose the lab closest to your task and copy its layout. Section 3.4 has a table for choosing.
 
@@ -73,6 +77,7 @@ The operation and its display may share one cell (Lab 2 does this often), or be 
 | 4 | One markdown cell: `# Lab: <Title>`, a welcome paragraph, a numbered list of the algorithms, "Let's start by importing..." → import + helper cell |
 | 5 | Import cell → `# Correlation` |
 | 6 | `# SIFT (Scale-Invariant Feature Transform)` → `## Import resources and display image` → import cell |
+| 7 | `# CNNs` → pip install cell → backend cell (`KERAS_BACKEND`) → `## Keras Model Architecture Explanation` |
 
 For a new task, the safe default is: title cell, an optional italic goal line, then the import cell.
 
@@ -234,6 +239,34 @@ Each `[markdown]` / `[code]` label is one notebook cell. The labels are for this
 [code]      drawMatches(matches[:20]) → plt.title → imshow → show → print count
 ```
 
+**Lab 7: explain the layers, then build, train, and evaluate.** All the prose comes first, in one markdown cell per layer type. The code is Keras only.
+
+```text
+[markdown]  # CNNs                                               ← title
+[code]      !pip install keras keras-hub --upgrade -q
+[code]      # @title  +  os.environ["KERAS_BACKEND"] = "jax"      ← before importing keras
+[code]      # @title  +  %%backend cell magic (never used later)
+[markdown]  ## Keras Model Architecture Explanation
+            one sentence saying what the section covers
+[markdown]  ### 1. `Conv2D` Layer (Convolutional Layer)
+            **Purpose**: one or two sentences
+            **Configuration**: bullets, `argument`: meaning (e.g., `filters=64`)
+            **Parameter Calculation**: formula in backticks, then "Where:" bullets
+[markdown]  ### 2. `MaxPooling2D` Layer (Pooling Layer)           ← same three bold labels
+[markdown]  ### 3. `GlobalAveragePooling2D` Layer (Pooling Layer)
+[markdown]  ### 4. `Dense` Layer (Fully Connected Layer)
+[markdown]  ## Model Definition
+[code]      import keras / from keras import layers
+            inputs = keras.Input(...) → x = layers.<Layer>(...)(x) ... → model = keras.Model(...)
+[code]      model.summary(line_length=80)                         ← inspect the model
+[code]      mnist.load_data() → reshape → astype("float32") / 255
+[code]      3 × 3 grid of random training images, then the same for test images
+[code]      # Model Learning Configuration and Training
+            model.compile(...) → model.fit(...)
+[code]      model.evaluate(...) → print(f"Test accuracy: {test_acc:.3f}")
+[code]      (empty)
+```
+
 ### 3.4 Which layout to use
 
 | The task asks you to... | Copy | Template |
@@ -244,6 +277,7 @@ Each `[markdown]` / `[code]` label is one notebook cell. The labels are for this
 | Implement an algorithm and compare with scikit-image, especially histograms | Lab 4 | Template B |
 | Apply a kernel, median, Laplacian, or Sobel filter | Lab 5 | Template C |
 | Detect and match features (SIFT, ORB), or find an object in a scene | Lab 6 | Template D |
+| Build, train, or evaluate a neural network (CNN, image classification) | Lab 7 | Template E |
 | A larger project mixing several topics | Each part from its closest lab | `## Part 1`, `## Part 2`, ... as in Lab 2 (see 3.5) |
 
 ### 3.5 Projects that combine labs
@@ -269,7 +303,7 @@ The brief's rules come first: here, the energy must be written by hand, images u
 
 ### Headings
 
-Short, plain, and about the operation: "Read image", "Image array properties", "Draw plus sign", "Zooming (NNeighbor)", "Padding", "For 2D", "Library". Lab 4 numbers its algorithm headings (`## 1. Histogram (Contrast) Stretching`) and starts each with a `---` rule.
+Short, plain, and about the operation: "Read image", "Image array properties", "Draw plus sign", "Zooming (NNeighbor)", "Padding", "For 2D", "Library". Lab 4 numbers its algorithm headings (`## 1. Histogram (Contrast) Stretching`) and starts each with a `---` rule. Lab 7 numbers its layer headings and puts the code name first: ``### 2. `MaxPooling2D` Layer (Pooling Layer)``.
 
 ### Explanations
 
@@ -294,7 +328,27 @@ Short, plain, and about the operation: "Read image", "Image array properties", "
   Where $I_{min}$ and $I_{max}$ are ...
   ```
 
-- Keep it short. Lab 3 and Lab 5 have almost no prose; Lab 1 and Lab 4 have the most. Match the lab you are copying, and spell words correctly even where the original has typos.
+- For a Lab 7-style layer or component, use a numbered heading with the code name in backticks, then three bold labels:
+
+  ```markdown
+  ### 1. `Conv2D` Layer (Convolutional Layer)
+
+  **Purpose**: Applies a convolution operation to the input. ...
+
+  **Configuration**:
+  - `filters`: The number of output filters in the convolution. (e.g., `filters=64`)
+  - `kernel_size`: ... (e.g., `kernel_size=3` for a 3x3 filter)
+
+  **Parameter Calculation**:
+  `num_params = (kernel_width * kernel_height * input_channels + 1) * num_filters`
+
+  Where:
+  - `kernel_width`, `kernel_height`: Dimensions of the convolution kernel.
+  - `1`: Represents the bias term for each filter.
+  ```
+
+  Every argument bullet ends with an example in parentheses. A layer with nothing to learn says so in bold: "have **no trainable parameters**". Add a worked number after the formula, such as `(3 * 3 * 1 + 1) * 64 = 640`; the lab leaves that out.
+- Keep it short. Lab 3, Lab 5, and Lab 6 have almost no prose; Lab 1, Lab 4, and Lab 7 have the most. Match the lab you are copying, and spell words correctly even where the original has typos.
 
 ## 5. Writing the code cells
 
@@ -308,8 +362,9 @@ Short, plain, and about the operation: "Read image", "Image array properties", "
 | Filtering library | `from scipy.ndimage import convolve` | Lab 5 |
 | OpenCV in Colab | `import cv2` / `from google.colab.patches import cv2_imshow` | Lab 2 |
 | OpenCV pipeline | `import cv2` / `import matplotlib.pyplot as plt` / `import numpy as np` / `%matplotlib inline` | Lab 6 |
+| Keras | `import os` and `os.environ["KERAS_BACKEND"] = "jax"` in an earlier cell, then `import keras` / `from keras import layers` / `from keras.datasets import mnist` | Lab 7 |
 
-With `import skimage as ski`, write `ski.data.camera()`, `ski.io.imread(...)`, `ski.filters.median(...)`. With the Lab 4 style, write `data.camera()`, `io.imread(...)`, `exposure.equalize_hist(...)`. Pick one style per notebook. Import only what the notebook uses; Lab 4's `color` and `urllib.request` are unused. In Lab 6, `cv2` does the loading, conversion and feature work and `plt` only displays; `%matplotlib inline` is optional in current Jupyter and Colab.
+With `import skimage as ski`, write `ski.data.camera()`, `ski.io.imread(...)`, `ski.filters.median(...)`. With the Lab 4 style, write `data.camera()`, `io.imread(...)`, `exposure.equalize_hist(...)`. Pick one style per notebook. Import only what the notebook uses; Lab 4's `color` and `urllib.request` are unused. In Lab 6, `cv2` does the loading, conversion and feature work and `plt` only displays; `%matplotlib inline` is optional in current Jupyter and Colab. Lab 7 imports each library in the cell that first needs it (`keras` with the model, `mnist` with the data, `plt` and `np` with the plots). That works, but one import cell at the top (rule 3) is clearer; only the `KERAS_BACKEND` line has to come before `import keras`.
 
 ### 5.2 Naming
 
@@ -328,6 +383,9 @@ The labs mix styles. Follow the lab you are copying and keep one style inside a 
 | Images by role (Lab 6) | snake_case | `training_image`, `training_gray`, `test_image`, `test_gray`, `scene_image`, `scene_gray` |
 | Feature results (Lab 6) | `<role>_keypoints`, `<role>_descriptor` | `train_keypoints`, `train_descriptor`, `test_keypoints`, `scene_descriptor` |
 | OpenCV objects (Lab 6) | short | `sift`, `bf`, `matches`, `result`, `rotation_matrix` |
+| Model pieces (Lab 7) | Keras convention | `inputs`, `x` (reused for every intermediate layer output), `outputs`, `model` |
+| Datasets (Lab 7) | `<split>_<kind>` | `train_images`, `train_labels`, `test_images`, `test_labels` |
+| Results and counters (Lab 7) | snake_case | `test_loss`, `test_acc`, `num_train_samples`, `random_train_indices`, `idx` |
 | Manual vs library results | suffix | `img_eq_manual` / `img_eq_skimage`, `newImage` / `n` |
 | Temporary values | short | `tempArray`, `hist`, `pdf`, `cdf`, `mapping`, `x`, `h` |
 
@@ -371,6 +429,9 @@ Name the library result so it is clear (`medianSkimage` rather than `n`). Do not
 | One-line purpose | `# Resize the image using bilinear interpolation` | Lab 3 |
 | What the next lines do | `# Load the image`, `# Convert the training image to gray scale` | Lab 6 |
 | Why a step is there | `# The matches with shorter distance are the ones we want.` | Lab 6 |
+| Note at the end of a line | `num_train_samples = 9 # Number of training images to display` | Lab 7 |
+| Title of a whole cell | `# Model Learning Configuration and Training` | Lab 7 |
+| Colab form marker | `# @title` (hides the cell's code in Colab; leave it out of new work) | Lab 7 |
 
 Comments say what a step does or why. Do not comment every line.
 
@@ -388,6 +449,10 @@ Comments say what a step does or why. Do not comment every line.
 | OpenCV in Colab (Lab 2) | `cv2_imshow(img)` |
 | Two images side by side (Lab 6) | `fx, plots = plt.subplots(1, 2, figsize=(20,10))`, then `plots[0].set_title(...)` and `plots[0].imshow(...)` for each panel |
 | Keypoints or matches (Lab 6) | Draw with `cv2.drawKeypoints` / `cv2.drawMatches` into a variable, then `plt.title(...)`, `plt.imshow(result)`, `plt.show()` and a `print` of the count |
+| A model's structure (Lab 7) | `model.summary(line_length=80)` in its own cell, right after the definition |
+| Several samples with labels (Lab 7) | `plt.figure(figsize=(10, 10))`, a loop with `plt.subplot(3, 3, i + 1)`, `plt.imshow(..., cmap='gray')`, `plt.title(f"Train Label: {label}")`, `plt.axis('off')`, then `plt.suptitle(...)`, `plt.tight_layout(...)`, `plt.show()` |
+| Training progress (Lab 7) | The output of `model.fit(...)`; keep it in the saved notebook |
+| A final score (Lab 7) | `print(f"Test accuracy: {test_acc:.3f}")` |
 
 `ski.io.imshow` prints a deprecation warning in recent scikit-image versions. It is the labs' display style; if it stops working, use `plt.imshow(image, cmap='gray')` in the same place.
 
@@ -415,6 +480,7 @@ plt.show()
 - **Copies.** `newImage = image` does not copy. A basic slice shares memory. Use `.copy()` before changing pixels you need to keep.
 - **Overflow.** `uint8 + 50` wraps above 255. Convert, clip, and convert back. Signed results (Laplacian, Sobel) need float or signed arrays.
 - **OpenCV images.** `cv2.imread` gives BGR. Convert to RGB at once with `cv2.COLOR_BGR2RGB`, and to gray from RGB with `cv2.COLOR_RGB2GRAY`. OpenCV sizes such as `warpAffine`'s output size are `(width, height)`, the reverse of `.shape`. SIFT descriptors are `float32` arrays of shape `(keypoints, 128)`.
+- **Network inputs (Lab 7).** A batch of images is `(count, height, width, channels)`, so gray images need a last axis of 1: `reshape((-1, 28, 28, 1))`. Scale to `float32` in 0.0-1.0 with `astype("float32") / 255`, and prepare the test data exactly like the training data. Drop the channel axis again for `plt.imshow`: `image.reshape(28, 28)`. Labels stay as integers for `sparse_categorical_crossentropy`.
 - **Casting floats to `uint8`.** `astype(np.uint8)` does not rescale 0-1 to 0-255, and values above 255 wrap. Multiply, clip, then cast.
 
 ## 6. Algorithm reference
@@ -881,6 +947,327 @@ plt.imshow(Sobel_image / Sobel_image.max(), cmap='gray')
 
 **Library comparison.** `convolve(image, kernel)` gives the same interior as the manual loop for a symmetric kernel (average, Laplacian). For Sobel it flips the kernel, so the gradient signs are reversed; compare `np.abs(...)`, or use `scipy.ndimage.correlate`. Its default `mode='reflect'` also fills the border, so compare interiors.
 
+### 6.5 Feature matching (Lab 6)
+
+Lab 6 uses OpenCV for everything. SIFT detection is too large to write by hand in a lab, so use `cv2.SIFT_create()` and explain its stages in markdown. The matching step is short enough to write yourself first (rule 7), then compare with `cv2.BFMatcher`.
+
+**Load and convert** (cells 3-5). Convert from BGR straight away, and name the order the image is in at that moment:
+
+```python
+# Load the image
+image1 = cv2.imread('query.jpg')
+
+# Convert the training image to RGB
+training_image = cv2.cvtColor(image1, cv2.COLOR_BGR2RGB)
+
+# Convert the training image to gray scale
+training_gray = cv2.cvtColor(training_image, cv2.COLOR_RGB2GRAY)
+```
+
+`cv2.imread` returns `None` when the path is wrong, and `cvtColor` then fails with an unclear error. Check `image1.shape` in the next cell. Without your own image, `ski.data.astronaut()` is already RGB and can replace the first two steps.
+
+**Smaller, rotated test image** (cells 6-9)
+
+```python
+# Create test image by adding Scale Invariance and Rotational Invariance
+test_image = cv2.pyrDown(training_image)
+num_rows, num_cols = test_image.shape[:2]
+
+rotation_matrix = cv2.getRotationMatrix2D((num_cols/2, num_rows/2), 30, 1)
+test_image = cv2.warpAffine(test_image, rotation_matrix, (num_cols, num_rows))
+test_gray = cv2.cvtColor(test_image, cv2.COLOR_RGB2GRAY)
+```
+
+OpenCV sizes are `(width, height)`, the reverse of `.shape`. The lab calls `pyrDown` twice, which turns a 350 × 320 image into 88 × 80 and leaves few keypoints (67 on the astronaut crop, against 189 with one call). One call is enough to test scale.
+
+**Detect, describe, draw** (cells 11-15)
+
+```python
+sift = cv2.SIFT_create()
+train_keypoints, train_descriptor = sift.detectAndCompute(training_gray, None)
+test_keypoints, test_descriptor = sift.detectAndCompute(test_gray, None)
+print(f"Training keypoints: {len(train_keypoints)}, descriptor shape: {train_descriptor.shape}")
+print(f"Test keypoints: {len(test_keypoints)}, descriptor shape: {test_descriptor.shape}")
+```
+
+```python
+keypoints_without_size = cv2.drawKeypoints(training_image, train_keypoints, None, color=(0, 255, 0))
+keypoints_with_size = cv2.drawKeypoints(training_image, train_keypoints, None, flags=cv2.DRAW_MATCHES_FLAGS_DRAW_RICH_KEYPOINTS)
+```
+
+Assign the returned image and pass `None` as the output. A cell that ends with a bare `cv2.drawKeypoints(...)` prints the whole array.
+
+**Manual brute-force matcher.** For each descriptor in the first set, compute the Euclidean distance to every descriptor in the second set and keep the closest. `cv2.DMatch(queryIdx, trainIdx, distance)` stores the result in the form OpenCV uses, so `cv2.drawMatches` can draw it.
+
+```python
+def manual_match(query_descriptor, train_descriptor):
+    matches = []
+    for i in range(query_descriptor.shape[0]):
+        best_j = 0
+        best_distance = np.sqrt(np.sum((query_descriptor[i] - train_descriptor[0]) ** 2))
+        for j in range(1, train_descriptor.shape[0]):
+            distance = np.sqrt(np.sum((query_descriptor[i] - train_descriptor[j]) ** 2))
+            if distance < best_distance:
+                best_j = j
+                best_distance = distance
+        matches.append(cv2.DMatch(i, best_j, float(best_distance)))
+    return matches
+#------------------------------------------------------------------------------------------------------------------------------------#
+manual_matches = manual_match(train_descriptor, test_descriptor)
+manual_matches = sorted(manual_matches, key=lambda x: x.distance)
+```
+
+**Library matcher and comparison** (cells 17-19)
+
+```python
+# Create a Brute Force Matcher object.
+bf = cv2.BFMatcher(cv2.NORM_L2, crossCheck=False)
+matches = bf.match(train_descriptor, test_descriptor)
+
+# The matches with shorter distance are the ones we want.
+matches = sorted(matches, key=lambda x: x.distance)
+
+same = [(m.queryIdx, m.trainIdx) for m in manual_matches] == [(m.queryIdx, m.trainIdx) for m in matches]
+print(f"Manual and BFMatcher give the same pairs: {same}")
+```
+
+On the astronaut crop the two give identical pairs and distances.
+
+**Keep only reliable matches.** `bf.match` returns one match for every descriptor in the first argument, so its count is not a count of correct matches. Use a ratio test, or `crossCheck=True`:
+
+```python
+knn = bf.knnMatch(train_descriptor, test_descriptor, k=2)
+good_matches = [best for best, second in knn if best.distance < 0.75 * second.distance]
+print(f"All matches: {len(matches)}, after the ratio test: {len(good_matches)}")
+```
+
+**Draw matches**
+
+```python
+result = cv2.drawMatches(training_image, train_keypoints, test_gray, test_keypoints, good_matches, None, flags=2)
+
+plt.figure(figsize=(14, 7))
+plt.title('Best Matching Points')
+plt.imshow(result)
+plt.show()
+```
+
+Give the keypoint lists to `drawMatches` in the same order as the descriptors were given to the matcher, and pass `None` as the output image.
+
+**Locate the object (extension, not in the lab).** Map the test image's corners into the training image, or a scene, with a homography fitted to the good matches:
+
+```python
+knn = bf.knnMatch(test_descriptor, train_descriptor, k=2)
+good_matches = [best for best, second in knn if best.distance < 0.75 * second.distance]
+
+src_points = np.float32([test_keypoints[m.queryIdx].pt for m in good_matches]).reshape(-1, 1, 2)
+dst_points = np.float32([train_keypoints[m.trainIdx].pt for m in good_matches]).reshape(-1, 1, 2)
+H, mask = cv2.findHomography(src_points, dst_points, cv2.RANSAC, 5.0)
+
+corners = np.float32([[0, 0], [num_cols, 0], [num_cols, num_rows], [0, num_rows]]).reshape(-1, 1, 2)
+found_corners = cv2.perspectiveTransform(corners, H)
+outlined = cv2.polylines(training_image.copy(), [np.int32(found_corners)], True, (255, 0, 0), 2)
+```
+
+`findHomography` needs at least 4 good matches and returns `None` when it cannot fit one. Check before using `H`.
+
+### 6.6 Convolutional neural network (Lab 7)
+
+Lab 7 builds and trains the network with Keras only. To follow rule 7, write the layers by hand in NumPy first and check them on a tiny array; then build the real model with Keras. Training itself (backpropagation) is left to Keras.
+
+**Setup** (cells 2-4). Choose the backend before importing Keras:
+
+```python
+import os
+os.environ["KERAS_BACKEND"] = "jax"
+```
+
+```python
+import keras
+from keras import layers
+import numpy as np
+import matplotlib.pyplot as plt
+```
+
+Any installed backend works (`"jax"`, `"tensorflow"`, `"torch"`). The `!pip install keras keras-hub --upgrade -q` cell is only needed when Keras is missing or old, and `keras-hub` is not used. Leave out the lab's `%%backend` cell magic; nothing uses it.
+
+**The layers by hand.** These follow Keras conventions: channels last, no padding, no kernel flip. Given the Keras model's weights they reproduce `model.predict`.
+
+```python
+def conv2d(image, kernels, bias):
+    # image: (height, width, channels)   kernels: (k, k, channels, filters)   bias: (filters,)
+    kernel_size = kernels.shape[0]
+    filters = kernels.shape[3]
+    out_height = image.shape[0] - kernel_size + 1
+    out_width = image.shape[1] - kernel_size + 1
+    output = np.zeros((out_height, out_width, filters))
+    for f in range(filters):
+        for i in range(out_height):
+            for j in range(out_width):
+                window = image[i:i+kernel_size, j:j+kernel_size, :]
+                output[i, j, f] = np.sum(window * kernels[:, :, :, f]) + bias[f]
+    return output
+```
+
+```python
+def relu(x):
+    return np.maximum(x, 0)
+```
+
+```python
+def max_pooling2d(feature_map, pool_size):
+    out_height = feature_map.shape[0] // pool_size
+    out_width = feature_map.shape[1] // pool_size
+    output = np.zeros((out_height, out_width, feature_map.shape[2]))
+    for i in range(out_height):
+        for j in range(out_width):
+            window = feature_map[i*pool_size:(i+1)*pool_size, j*pool_size:(j+1)*pool_size, :]
+            output[i, j] = window.max(axis=(0, 1))
+    return output
+```
+
+```python
+def global_average_pooling2d(feature_map):
+    return feature_map.mean(axis=(0, 1))
+
+
+def dense(x, weights, bias):
+    # weights: (input_units, output_units)
+    return x @ weights + bias
+
+
+def softmax(z):
+    e = np.exp(z - z.max())      # subtracting the max avoids overflow and does not change the result
+    return e / e.sum()
+```
+
+**Small example**, in the Lab 5 way:
+
+```python
+smallImage = np.array([[1, 2, 0, 1, 3],
+                       [0, 1, 2, 3, 1],
+                       [1, 0, 1, 2, 2],
+                       [2, 1, 0, 1, 0],
+                       [1, 3, 2, 0, 1]], dtype=float)
+smallKernel = np.array([[1, 0, -1],
+                        [1, 0, -1],
+                        [1, 0, -1]], dtype=float)
+
+featureMap = conv2d(smallImage[:, :, np.newaxis], smallKernel[:, :, np.newaxis, np.newaxis], np.array([0.0]))
+featureMap[:, :, 0]          # [[-1, -3, -3], [0, -4, 0], [1, 1, 0]]
+```
+
+```python
+relu(featureMap)[:, :, 0]    # [[0, 0, 0], [0, 0, 0], [1, 1, 0]]
+```
+
+`np.newaxis` adds the channel and filter axes the function expects. A 4 × 4 map `[[1,3,2,0],[4,2,1,5],[0,1,3,2],[2,6,1,1]]` pools to `[[4, 5], [6, 3]]`, and `softmax(np.array([2.0, 1.0, 0.1]))` gives `[0.659, 0.242, 0.099]`.
+
+**Parameter counts by hand** (cells 6-9)
+
+```python
+def conv_params(kernel_size, input_channels, filters):
+    return (kernel_size * kernel_size * input_channels + 1) * filters
+
+def dense_params(input_units, output_units):
+    return (input_units + 1) * output_units
+#------------------------------------------------------------------------------------------------------------------------------------#
+print(f"Conv2D 1: {conv_params(3, 1, 64)}")        # 640
+print(f"Conv2D 2: {conv_params(3, 64, 128)}")      # 73856
+print(f"Conv2D 3: {conv_params(3, 128, 256)}")     # 295168
+print(f"Dense:    {dense_params(256, 10)}")        # 2570
+```
+
+The total, 372,234, must match the last lines of `model.summary()`.
+
+**Model definition and summary** (cells 11-12)
+
+```python
+inputs = keras.Input(shape=(28, 28, 1))
+x = layers.Conv2D(filters=64, kernel_size=3, activation="relu")(inputs)
+x = layers.MaxPooling2D(pool_size=2)(x)
+x = layers.Conv2D(filters=128, kernel_size=3, activation="relu")(x)
+x = layers.MaxPooling2D(pool_size=2)(x)
+x = layers.Conv2D(filters=256, kernel_size=3, activation="relu")(x)
+x = layers.GlobalAveragePooling2D()(x)
+outputs = layers.Dense(10, activation="softmax")(x)
+model = keras.Model(inputs=inputs, outputs=outputs)
+```
+
+```python
+model.summary(line_length=80)
+```
+
+Give the input shape with `keras.Input(shape=...)`. Do not pass `input_shape=` to a layer; Keras 3 warns about it.
+
+**Load and prepare MNIST** (cell 13). Let NumPy work out the number of images with `-1`, and print the result:
+
+```python
+from keras.datasets import mnist
+
+(train_images, train_labels), (test_images, test_labels) = mnist.load_data()
+train_images = train_images.reshape((-1, 28, 28, 1))
+train_images = train_images.astype("float32") / 255
+test_images = test_images.reshape((-1, 28, 28, 1))
+test_images = test_images.astype("float32") / 255
+print(f"Train: {train_images.shape}, {train_images.dtype}, {train_images.min()} to {train_images.max()}")
+print(f"Test:  {test_images.shape}")
+```
+
+**Show random samples** (cell 14). Set a seed so the same pictures appear on every run:
+
+```python
+np.random.seed(0)
+
+# Visualize a random subset of train images
+num_train_samples = 9 # Number of training images to display
+random_train_indices = np.random.choice(train_images.shape[0], num_train_samples, replace=False)
+
+plt.figure(figsize=(10, 10))
+for i, idx in enumerate(random_train_indices):
+    plt.subplot(3, 3, i + 1)
+    plt.imshow(train_images[idx].reshape(28, 28), cmap='gray')
+    plt.title(f"Train Label: {train_labels[idx]}")
+    plt.axis('off')
+plt.suptitle('Random Training Images and Labels', fontsize=16)
+plt.tight_layout(rect=[0, 0.03, 1, 0.95]) # Adjust layout to prevent title overlap
+plt.show()
+```
+
+**Compile, train, evaluate** (cells 15-16). Keep the training output in the saved notebook:
+
+```python
+# Model Learning Configuration and Training
+model.compile(
+    optimizer="adam",
+    loss="sparse_categorical_crossentropy",
+    metrics=["accuracy"],
+)
+history = model.fit(train_images, train_labels, epochs=5, batch_size=64, validation_split=0.1)
+```
+
+```python
+test_loss, test_acc = model.evaluate(test_images, test_labels)
+print(f"Test accuracy: {test_acc:.3f}")
+```
+
+`validation_split=0.1` is an addition to the lab: it holds back 10% of the training images and reports their accuracy after each epoch, so you can see whether the model is still improving. `history.history["accuracy"]` and `history.history["val_accuracy"]` hold the values for plotting. Integer labels go with `sparse_categorical_crossentropy`; one-hot labels need `categorical_crossentropy`.
+
+**Predict** (extension). Keep the batch axis when predicting one image:
+
+```python
+probabilities = model.predict(test_images[0:1])        # shape (1, 10)
+print(f"Predicted: {np.argmax(probabilities)}, true label: {test_labels[0]}")
+```
+
+```python
+predicted_labels = np.argmax(model.predict(test_images), axis=1)
+wrong = np.where(predicted_labels != test_labels)[0]
+print(f"Wrong predictions: {len(wrong)} of {len(test_labels)}")
+```
+
+Showing a few of the `wrong` images with the 3 × 3 grid above is a good way to end the notebook.
+
 ## 7. Templates to fill in
 
 Copy a template, replace each `<...>`, and delete sections you do not need.
@@ -1198,6 +1585,122 @@ plt.show()
 <1–2 sentences: are the lines joining the same points? How many matches survived?>
 ````
 
+### Template E: neural network task (Lab 7 style)
+
+For building, training, and evaluating a CNN or another Keras model.
+
+````text
+[markdown]
+# <Model or task name>
+
+[code]
+import os
+os.environ["KERAS_BACKEND"] = "jax"
+
+[code]
+import keras
+from keras import layers
+import numpy as np
+import matplotlib.pyplot as plt
+
+[markdown]
+## Keras Model Architecture Explanation
+
+This section explains the layers used in the model below, how to configure them, and how to calculate their trainable parameters.
+
+[markdown]
+### 1. `<Layer>` Layer (<Plain name>)
+
+**Purpose**: <what the layer does, in one or two sentences>
+
+**Configuration**:
+- `<argument>`: <what it controls> (e.g., `<argument>=<value>`)
+
+**Parameter Calculation**:
+`num_params = <formula>`
+
+Where:
+- `<symbol>`: <meaning>
+
+[markdown]
+### 2. `<Next layer>` Layer (<Plain name>)
+...
+
+[markdown]
+## Small example
+
+[code]
+def conv2d(image, kernels, bias):
+    ...   # copy the manual layers from section 6.6
+
+[code]
+smallImage = np.array([[...], [...]], dtype=float)
+smallKernel = np.array([[...], [...]], dtype=float)
+featureMap = conv2d(smallImage[:, :, np.newaxis], smallKernel[:, :, np.newaxis, np.newaxis], np.array([0.0]))
+featureMap[:, :, 0]
+
+[markdown]
+<1–2 sentences: check one output value by hand.>
+
+[markdown]
+## Model Definition
+
+[code]
+inputs = keras.Input(shape=(<height>, <width>, <channels>))
+x = layers.Conv2D(filters=<n>, kernel_size=3, activation="relu")(inputs)
+x = layers.MaxPooling2D(pool_size=2)(x)
+...
+x = layers.GlobalAveragePooling2D()(x)
+outputs = layers.Dense(<classes>, activation="softmax")(x)
+model = keras.Model(inputs=inputs, outputs=outputs)
+
+[code]
+model.summary(line_length=80)
+
+[markdown]
+<A small table or 2–3 sentences checking the output shapes and parameter counts by hand.>
+
+[markdown]
+## Data
+
+[code]
+from keras.datasets import mnist
+
+(train_images, train_labels), (test_images, test_labels) = mnist.load_data()
+train_images = train_images.reshape((-1, 28, 28, 1))
+train_images = train_images.astype("float32") / 255
+test_images = test_images.reshape((-1, 28, 28, 1))
+test_images = test_images.astype("float32") / 255
+print(f"Train: {train_images.shape}, {train_images.dtype}, {train_images.min()} to {train_images.max()}")
+
+[code]
+... # the 3 × 3 sample grid from section 6.6
+
+[markdown]
+## Training
+
+[code]
+# Model Learning Configuration and Training
+model.compile(
+    optimizer="adam",
+    loss="sparse_categorical_crossentropy",
+    metrics=["accuracy"],
+)
+history = model.fit(train_images, train_labels, epochs=5, batch_size=64, validation_split=0.1)
+
+[markdown]
+## Evaluation
+
+[code]
+test_loss, test_acc = model.evaluate(test_images, test_labels)
+print(f"Test accuracy: {test_acc:.3f}")
+
+[markdown]
+<1–2 sentences: what the accuracy means, and how it compares with the training accuracy.>
+````
+
+Lab 7 itself has no small example, no shape check, and no section headings after "Model Definition". They are added here so the notebook also follows rules 2, 5, and 8.
+
 ## 8. Mistakes in the labs: copy the style, not these
 
 Cell numbers count every cell, markdown included, starting at 1.
@@ -1235,6 +1738,14 @@ Cell numbers count every cell, markdown included, starting at 1.
 | Lab 6, cell 15 | `cmap='gray'` does nothing on an RGB image. |
 | Lab 6, cells 17-19 | `bf.match` returns one match per training descriptor, so the printed 536 is the number of training keypoints, not of good matches. Use a ratio test or `crossCheck=True`. |
 | Lab 6, cells 19, 21 | `plt.rcParams['figure.figsize']` changes every later figure; use `plt.figure(figsize=...)`. Cell 21's message says "training and query" but compares the scene with the test image; 1212 is the number of scene keypoints. |
+| Lab 7, cell 2 | The pip output shows a `keras-nlp` / `keras-hub` version conflict. It is harmless: neither package is used. Install only what the notebook needs. |
+| Lab 7, cells 3-4 | `import os` twice, and a `%%backend` cell magic that no cell uses. Keep the backend line (it must run before `import keras`) and drop the magic. |
+| Lab 7, cell 6 | The text says `input_shape` is required for the first layer, but the code uses `keras.Input(shape=...)`. Describe what the code does; `input_shape=` on a layer is the old style and Keras 3 warns about it. |
+| Lab 7, cells 10-16 | One heading, "Model Definition", covers the model, the data, training, and evaluation. Add `## Data`, `## Training`, and `## Evaluation`. |
+| Lab 7, cell 13 | `reshape((60000, 28, 28, 1))` hard-codes the dataset size. Use `-1`, and print the shape and value range afterwards. |
+| Lab 7, cell 14 | `np.random.choice` without `np.random.seed(...)` shows different images on every run. The cell also repeats the same 10 lines for train and test; a small function would do both. |
+| Lab 7, cell 15 | No saved output, so the training progress is missing. Run the cell before saving, and keep `history = model.fit(...)`. Running `fit` again continues training; re-run the model cell to start fresh. |
+| Lab 7, cell 17 | Empty cell. Delete it. |
 
 ## 9. Steps for every new task
 
@@ -1246,7 +1757,7 @@ Cell numbers count every cell, markdown included, starting at 1.
 6. **Do one operation at a time.** Copy the algorithm from section 6 and adapt it; slices and arithmetic for simple edits, a canvas and loops for algorithms.
 7. **Show each result** and add a one- or two-sentence explanation where a step is not obvious.
 8. **Turn repeated code into a function** with the separator line and a clear call (Lab 3), or `manual_<name>` with numbered step comments (Lab 4).
-9. **Compare with the library** when the task asks for it (`exposure`, `ski.filters`, `convolve`, `cv2.BFMatcher`).
+9. **Compare with the library** when the task asks for it (`exposure`, `ski.filters`, `convolve`, `cv2.BFMatcher`). For a network, compare your hand-calculated shapes and parameter counts with `model.summary()`.
 10. **Restart the kernel, run all cells, save the notebook with its outputs.** Use the file name and folder the assignment requires; mini projects go in their own folder under `miniprojects/`.
 
 ## 10. Final checklist
@@ -1264,8 +1775,9 @@ Cell numbers count every cell, markdown included, starting at 1.
 - [ ] Histogram tasks: shared plot helper, fixed 0-256 bins, labeled manual and library results.
 - [ ] Filter tasks: small numeric example, float output with the image's shape, border policy stated, result clipped or normalized before display.
 - [ ] Feature tasks: BGR converted at load, keypoint counts and descriptor shape printed, good matches filtered (ratio test or cross-check), keypoint lists given to `drawMatches` in the matcher's order.
+- [ ] Network tasks: backend set before `import keras`, each layer explained with its parameter formula, `model.summary()` checked by hand, data shape and range printed, samples shown, training output saved, test accuracy printed.
 - [ ] A fresh top-to-bottom run succeeds, and the outputs are saved.
 
 ### Instruction to reuse for future tasks
 
-> Follow tutorial_2.0 in tutorial.md. Use Lab_1.ipynb, Lab2_CV.ipynb, Lab_3_CV.ipynb, lab4_CV.ipynb, Lab_5.ipynb, and lab_6.ipynb as the style references. Pick the closest lab from section 3.4, copy its cell-by-cell layout from section 3.3 and its template from section 7, and write the code in the labs' style (section 5) using the corrected algorithms in section 6. Keep one idea per cell, show every result, explain tricky steps briefly, implement the algorithm by hand before any library comparison, avoid the mistakes listed in section 8, and make sure the notebook runs from top to bottom.
+> Follow tutorial_2.0 in tutorial.md. Use Lab_1.ipynb, Lab2_CV.ipynb, Lab_3_CV.ipynb, lab4_CV.ipynb, Lab_5.ipynb, lab_6.ipynb, and lab7.ipynb as the style references. Pick the closest lab from section 3.4, copy its cell-by-cell layout from section 3.3 and its template from section 7, and write the code in the labs' style (section 5) using the corrected algorithms in section 6. Keep one idea per cell, show every result, explain tricky steps briefly, implement the algorithm by hand before any library comparison, avoid the mistakes listed in section 8, and make sure the notebook runs from top to bottom.
